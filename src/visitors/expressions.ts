@@ -1,22 +1,36 @@
-
 import ts from "typescript";
 import { CallTransformer } from "../call_transformers/callTransformer";
 import { NodeHandler } from "../nodeHandler";
 import { checker, type TranspileContext } from "../transpiler";
-import { asRef, assignmentOperators, callUtilFunction, getOperatorToken, nodeIsFunctionReference, replaceIdentifier, transformString } from "../utils";
+import {
+	asRef,
+	assignmentOperators,
+	callUtilFunction,
+	getOperatorToken,
+	nodeIsFunctionReference,
+	replaceIdentifier,
+	transformString,
+} from "../utils";
 
 /** Check if the last parameter is a rest parameter */
 function hasRestParam(params: readonly ts.Symbol[]): boolean {
 	if (!params.length) return false;
 	const lastParam = params[params.length - 1]!;
-	return !!(lastParam.valueDeclaration && ts.isParameter(lastParam.valueDeclaration) && lastParam.valueDeclaration.dotDotDotToken);
+	return !!(
+		lastParam.valueDeclaration &&
+		ts.isParameter(lastParam.valueDeclaration) &&
+		lastParam.valueDeclaration.dotDotDotToken
+	);
 }
 
-function handleCallArgs(callNode: ts.CallExpression | ts.NewExpression, ctx: TranspileContext): string[] {
+function handleCallArgs(
+	callNode: ts.CallExpression | ts.NewExpression,
+	ctx: TranspileContext,
+): string[] {
 	const args = callNode.arguments;
 	if (!args) return [];
 
-	type RestItem = { text: string, fromSpread: boolean; };
+	type RestItem = { text: string; fromSpread: boolean };
 
 	const result: string[] = [];
 	const restItems: RestItem[] = [];
@@ -80,7 +94,7 @@ function handleCallArgs(callNode: ts.CallExpression | ts.NewExpression, ctx: Tra
 		}
 
 		if (restItems.length) {
-			restArrays.push(`[${restItems.map(el => el.text).join(",")}]`);
+			restArrays.push(`[${restItems.map((el) => el.text).join(", ")}]`);
 			restItems.length = 0;
 		}
 
@@ -89,9 +103,8 @@ function handleCallArgs(callNode: ts.CallExpression | ts.NewExpression, ctx: Tra
 
 	if (restItems.length) {
 		if (remainingRequired > 0 || !hasRestParameter) {
-			result.push(...restItems.map(el => el.text));
-		}
-		else {
+			result.push(...restItems.map((el) => el.text));
+		} else {
 			const processedItems: string[] = [];
 			for (const item of restItems) {
 				if (!item.fromSpread || !item.text.startsWith("[") || !item.text.endsWith("]")) {
@@ -100,14 +113,13 @@ function handleCallArgs(callNode: ts.CallExpression | ts.NewExpression, ctx: Tra
 				}
 
 				if (processedItems.length) {
-					restArrays.push(`[${processedItems.join(",")}]`);
+					restArrays.push(`[${processedItems.join(", ")}]`);
 					processedItems.length = 0;
 				}
 				restArrays.push(item.text);
 			}
 
-			if (processedItems.length)
-				restArrays.push(`[${processedItems.join(",")}]`);
+			if (processedItems.length) restArrays.push(`[${processedItems.join(", ")}]`);
 		}
 	}
 
@@ -115,8 +127,9 @@ function handleCallArgs(callNode: ts.CallExpression | ts.NewExpression, ctx: Tra
 		result.push(restArrays.join(" + "));
 	}
 
-	if (hasRestParameter && result.length === params.length - 1)
+	if (hasRestParameter && result.length === params.length - 1) {
 		result.push("[]");
+	}
 
 	return result;
 }
@@ -130,8 +143,7 @@ NodeHandler.register(ts.SyntaxKind.CallExpression, (node: ts.CallExpression, ctx
 	const transformed = CallTransformer.handle(type, name, args, node, ctx);
 	if (transformed !== null) return transformed;
 
-	if (!args.length && !ts.isParenthesizedExpression(node.expression))
-		return name;
+	if (!args.length && !ts.isParenthesizedExpression(node.expression)) return name;
 
 	return `${name}(${args.join(", ")})`;
 });
@@ -140,54 +152,60 @@ NodeHandler.register(ts.SyntaxKind.NewExpression, (node: ts.NewExpression, ctx) 
 	const args = handleCallArgs(node, ctx);
 
 	let output = `(new ${NodeHandler.handle(node.expression)}).constructor`;
-	if (args.length)
-		output += `(${args.join(",")})`;
+	if (args.length) output += `(${args.join(", ")})`;
 
 	return output;
 });
 
-function shouldHaveOuterPrefix(node: ts.BinaryExpression, operator: string, ctx: TranspileContext): boolean {
+function shouldHaveOuterPrefix(
+	node: ts.BinaryExpression,
+	operator: string,
+	ctx: TranspileContext,
+): boolean {
 	// Only assigning has to be considered, reading is fine even without
-	if (!assignmentOperators.has(operator))
-		return false;
+	if (!assignmentOperators.has(operator)) return false;
 
 	// Works for property access as well without the outer prefix. Identifiers are the only problem
-	if (!ts.isIdentifier(node.left))
-		return false;
+	if (!ts.isIdentifier(node.left)) return false;
 
-	if (ctx.forceOuterPrefix)
-		return true;
+	if (ctx.forceOuterPrefix) return true;
 
 	// Check if we're inside a nested function
 
-	const functionAncestor = ts.findAncestor(node.parent, n => ts.isFunctionLike(n));
+	const functionAncestor = ts.findAncestor(node.parent, (n) => ts.isFunctionLike(n));
 	// We're not inside a function, so it's safe to assume the identifier doesn't need the prefix
-	if (!functionAncestor)
-		return false;
+	if (!functionAncestor) return false;
 
 	// It's just a single function, not a nested one
-	if (!ts.findAncestor(functionAncestor.parent, n => ts.isFunctionLike(n)))
-		return false;
+	if (!ts.findAncestor(functionAncestor.parent, (n) => ts.isFunctionLike(n))) return false;
 
 	const leftSymbol = checker.getSymbolAtLocation(node.left);
 
 	// The symbol doesn't seem to have a declaration, typescript should complain about it
-	if (!leftSymbol?.valueDeclaration)
-		return false;
+	if (!leftSymbol?.valueDeclaration) return false;
 
 	// Symbols position is outside this function's boundary
-	return (leftSymbol.valueDeclaration.end < functionAncestor.pos || leftSymbol.valueDeclaration.pos > functionAncestor.end);
+	return (
+		leftSymbol.valueDeclaration.end < functionAncestor.pos ||
+		leftSymbol.valueDeclaration.pos > functionAncestor.end
+	);
 }
 
 function isAssignmentChain(node: ts.BinaryExpression, operator: string): boolean {
-	if (!assignmentOperators.has(operator))
+	if (!assignmentOperators.has(operator)) {
 		return false;
+	}
 
-	if (ts.isBinaryExpression(node.right) && assignmentOperators.has(ts.tokenToString(node.right.operatorToken.kind) || ""))
+	if (
+		ts.isBinaryExpression(node.right) &&
+		assignmentOperators.has(ts.tokenToString(node.right.operatorToken.kind) || "")
+	) {
 		return true;
+	}
 
-	if (ts.hasOnlyExpressionInitializer(node.parent))
+	if (ts.hasOnlyExpressionInitializer(node.parent)) {
 		return true;
+	}
 
 	return false;
 }
@@ -198,28 +216,25 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 
 	// Chained assignment are not a thing in GreyScript/MiniScript.
 	// TODO: Maybe figure out an alternative way or keep as is
-	if (isAssignmentChain(node, operatorToken))
-		throw `Assignment chaining is not supported`;
+	if (isAssignmentChain(node, operatorToken)) throw `Assignment chaining is not supported`;
 
 	let right = NodeHandler.handle(node.right);
-	if (nodeIsFunctionReference(node.right))
-		right = asRef(right);
+	if (nodeIsFunctionReference(node.right)) right = asRef(right);
 
 	if (ts.isPropertyAccessExpression(node.left)) {
 		const leftType = checker.getTypeAtLocation(node.left.expression);
 		const symbol = leftType.getProperty(node.left.name.text);
 
-		if (symbol?.declarations?.some(decl => ts.isSetAccessor(decl))) {
+		if (symbol?.declarations?.some((decl) => ts.isSetAccessor(decl))) {
 			const objName = NodeHandler.handle(node.left.expression);
 			const key = node.left.name.text;
 
-			if (operatorToken !== "=" && symbol.declarations.some(decl => ts.isGetAccessor(decl)))
+			if (operatorToken !== "=" && symbol.declarations.some((decl) => ts.isGetAccessor(decl)))
 				throw `Can't handle '${operatorToken}' because '${objName}' doesn't have a getter '${key}'`;
 
 			if (operatorToken === "+=" || operatorToken === "-=") {
 				right = `${objName}.${key} ${operatorToken[0]} ${right}`;
-			}
-			else if (operatorToken !== "=") {
+			} else if (operatorToken !== "=") {
 				throw `The transpiler can't handle ${operatorToken} operator for setters yet`;
 			}
 
@@ -229,11 +244,9 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 
 	let left = NodeHandler.handle(node.left);
 
-	if (shouldHaveOuterPrefix(node, operatorToken, ctx))
-		left = `outer.${left}`;
+	if (shouldHaveOuterPrefix(node, operatorToken, ctx)) left = `outer.${left}`;
 
-	if (nodeIsFunctionReference(node.left))
-		left = asRef(left);
+	if (nodeIsFunctionReference(node.left)) left = asRef(left);
 
 	if (operatorToken === "or" && ts.hasOnlyExpressionInitializer(node.parent)) {
 		return callUtilFunction("or_op", left, right);
@@ -246,14 +259,13 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 			return callUtilFunction("nullish_coalescing_op", left, right);
 		case "??=":
 		case "||=": {
-			const util = (operatorToken === "??=") ? "nullish_coalescing_op" : "or_op";
+			const util = operatorToken === "??=" ? "nullish_coalescing_op" : "or_op";
 
 			ctx.forceSafeAccess = true;
 			let leftSafe = NodeHandler.handle(node.left);
 			ctx.forceSafeAccess = false;
 
-			if (nodeIsFunctionReference(node.left))
-				leftSafe = asRef(leftSafe);
+			if (nodeIsFunctionReference(node.left)) leftSafe = asRef(leftSafe);
 
 			return `${left} = ${callUtilFunction(util, leftSafe, right)}`;
 		}
@@ -285,8 +297,7 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 			return `${left} = ${left} ${operatorToken[0]} ${right}`;
 	}
 
-	if (operatorToken === "**")
-		operatorToken = "^";
+	if (operatorToken === "**") operatorToken = "^";
 
 	return `${left} ${operatorToken} ${right}`;
 });
@@ -307,7 +318,10 @@ function handleUnaryExpression(node: ts.PrefixUnaryExpression | ts.PostfixUnaryE
 				throw `Operator ${operator} is not supported for this kind of expression yet`;
 			return `${operand} = ${operand} ${operator[0]} 1`;
 		case "!":
-			if (ts.isPrefixUnaryExpression(node.parent) && ts.tokenToString(node.parent.operator) === "!") {
+			if (
+				ts.isPrefixUnaryExpression(node.parent) &&
+				ts.tokenToString(node.parent.operator) === "!"
+			) {
 				return `(not ${operand})`;
 			}
 
@@ -326,7 +340,12 @@ function handleUnaryExpression(node: ts.PrefixUnaryExpression | ts.PostfixUnaryE
 NodeHandler.register(ts.SyntaxKind.PrefixUnaryExpression, handleUnaryExpression);
 NodeHandler.register(ts.SyntaxKind.PostfixUnaryExpression, handleUnaryExpression);
 
-export function handleArrayLiteralExpression(node: ts.ArrayLiteralExpression, ctx: TranspileContext, itemStrings?: string[], out?: string[]): string {
+export function handleArrayLiteralExpression(
+	node: ts.ArrayLiteralExpression,
+	ctx: TranspileContext,
+	itemStrings?: string[],
+	out?: string[],
+): string {
 	itemStrings ??= [];
 	out ??= [];
 
@@ -351,7 +370,7 @@ export function handleArrayLiteralExpression(node: ts.ArrayLiteralExpression, ct
 		// }
 
 		if (itemStrings.length) {
-			out.push(`[${itemStrings.join(",")}]`);
+			out.push(`[${itemStrings.join(", ")}]`);
 			itemStrings.length = 0;
 		}
 
@@ -359,7 +378,7 @@ export function handleArrayLiteralExpression(node: ts.ArrayLiteralExpression, ct
 	}
 
 	if ((!out.length || itemStrings.length) && !ts.isSpreadElement(node.parent)) {
-		out.push(`[${itemStrings.join(",")}]`);
+		out.push(`[${itemStrings.join(", ")}]`);
 		itemStrings.length = 0;
 	}
 
@@ -373,7 +392,7 @@ NodeHandler.register(ts.SyntaxKind.TemplateExpression, (node: ts.TemplateExpress
 	const head = NodeHandler.handle(node.head);
 	const strings = [
 		...(head ? [`"${head}"`] : []),
-		...node.templateSpans.map(span => NodeHandler.handle(span)),
+		...node.templateSpans.map((span) => NodeHandler.handle(span)),
 	];
 	const output = strings.join(" + ");
 
@@ -388,17 +407,19 @@ NodeHandler.register(ts.SyntaxKind.TemplateSpan, (node: ts.TemplateSpan) => {
 	let output = NodeHandler.handle(node.expression);
 
 	// Not sure if necessary
-	if (ts.isBinaryExpression(node.expression))
-		output = `str(${output})`;
+	if (ts.isBinaryExpression(node.expression)) output = `str(${output})`;
 
 	// The literal is the text after the expression. Is an empty string if a new TemplateSpan is right after like this ${first}${second}
 	if (node.literal.text) output += ` + "${transformString(node.literal.text)}"`;
 	return output;
 });
 
-NodeHandler.register(ts.SyntaxKind.NoSubstitutionTemplateLiteral, (node: ts.NoSubstitutionTemplateLiteral) => {
-	return `"${transformString(node.text)}"`;
-});
+NodeHandler.register(
+	ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+	(node: ts.NoSubstitutionTemplateLiteral) => {
+		return `"${transformString(node.text)}"`;
+	},
+);
 
 NodeHandler.register(ts.SyntaxKind.ConditionalExpression, (node: ts.ConditionalExpression) => {
 	if (ts.isCallExpression(node.whenTrue) || ts.isCallExpression(node.whenFalse)) {
@@ -445,8 +466,7 @@ NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression)
 		if (ts.isStringLiteral(pnode.argumentExpression)) {
 			const leftType = checker.getTypeAtLocation(pnode.expression);
 			right = `"${replaceIdentifier(pnode.argumentExpression.text, leftType, pnode.argumentExpression.text)}"`;
-		}
-		else {
+		} else {
 			right = NodeHandler.handle(pnode.argumentExpression);
 		}
 

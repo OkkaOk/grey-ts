@@ -180,7 +180,7 @@ export const apiNameMap: Record<string, string> = {
 	"Array.length": "len",
 	"Array.shift": "pull",
 	"Array.push": "push_many",
-} as const;
+};
 
 export const propertyAccessReplacements: Record<string, string> = {
 	"String.prototype": "string",

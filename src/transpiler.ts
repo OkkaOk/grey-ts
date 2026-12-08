@@ -30,14 +30,14 @@ export type TranspileContext = {
 	mode?: Mode;
 	visitedFiles: Set<string>;
 	output: string[];
-	extraOutput: Map<ts.Node, { before: string[], after: string[]; }>;
+	extraOutput: Map<ts.Node, { before: string[]; after: string[] }>;
 	/** Should the element/property access be forced to use get_property */
 	forceSafeAccess?: boolean;
 	/** Should the identifier be forced to use outer. prefix */
 	forceOuterPrefix?: boolean;
-	/** 
-	 * The record of identifiers to replace because they came from binding patterns 
-	 * 
+	/**
+	 * The record of identifiers to replace because they came from binding patterns
+	 *
 	 * The key is the identifier to replace, value is the replaceValue
 	 */
 	bindingElements: Record<string, string>;
@@ -110,7 +110,7 @@ export const extensionFunctions = {
 		"		if item isa list then out = out + item else out.push(item)",
 		"	end for",
 		"	return out",
-		"end function"
+		"end function",
 	].join("\n"),
 	"Array.push": [
 		"list.push_many = function(items)",
@@ -118,7 +118,7 @@ export const extensionFunctions = {
 		"		self.push(@item)",
 		"	end for",
 		"	return self.len",
-		"end function"
+		"end function",
 	].join("\n"),
 	"Array.unshift": [
 		"list.unshift = function(items)",
@@ -127,14 +127,14 @@ export const extensionFunctions = {
 		"		self.insert(0, items[i])",
 		"	end for",
 		"	return self.len",
-		"end function"
+		"end function",
 	].join("\n"),
 	"Array.reverse": [
 		"list.old_reverse = @list.reverse",
 		"list.reverse = function",
 		"	self.old_reverse",
 		"	return self",
-		"end function"
+		"end function",
 	].join("\n"),
 	"Array.includes": [
 		"list.includes = function(value, pos = 0)",
@@ -226,7 +226,7 @@ export const extensionFunctions = {
 		"	value = value / (10 ^ digits)",
 		"	",
 		"	str_value = str(value)",
-		"	dot_index = str_value.indexOf(\".\")",
+		'	dot_index = str_value.indexOf(".")',
 		"	if dot_index == null then",
 		'		str_value = str_value + "." + ("0" * digits)',
 		"	else if str_value[dot_index + 1:].len < digits then",
@@ -241,7 +241,7 @@ export const extensionFunctions = {
 };
 
 export const globalObjects: Record<string, string> = {
-	"MapConstructor": [
+	MapConstructor: [
 		"Map = {}",
 		"Map.constructor = function(entries)",
 		"	self.data = {}",
@@ -265,7 +265,7 @@ export const globalObjects: Record<string, string> = {
 		"	end for",
 		"end function",
 		"Map.get = function(key)",
-		"	if not self.data.hasIndex(@key) then retun null",
+		"	if not self.data.hasIndex(@key) then return null",
 		"	return self.data[@key]",
 		"end function",
 		"Map.has = function(key)",
@@ -292,7 +292,7 @@ export const globalObjects: Record<string, string> = {
 		"	return self.data.len",
 		"end function",
 	].join("\n"),
-	"SetConstructor": [
+	SetConstructor: [
 		"Set = {}",
 		"Set.constructor = function(values)",
 		"	self.data = {}",
@@ -329,7 +329,7 @@ export const globalObjects: Record<string, string> = {
 		"	return self.data.len",
 		"end function",
 	].join("\n"),
-	"Math": [
+	Math: [
 		'Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }',
 		"Math.max = function(numbers)",
 		"	curr_max = null",
@@ -344,18 +344,18 @@ export const globalObjects: Record<string, string> = {
 		"		if curr_min == null or num < curr_min then curr_min = num",
 		"	end for",
 		"	return curr_min",
-		"end function"
+		"end function",
 	].join("\n"),
-	"Console": [
+	Console: [
 		'console = { "clear": @clear_screen }',
 		"console.log = function(data)",
 		'	print(data.join(", "))',
 		"end function",
-	].join("\n")
+	].join("\n"),
 };
 
 export const utilFunctions = {
-	"get_property": [
+	get_property: [
 		"get_property = function(obj, key)",
 		"	if not obj then return null",
 		"	if obj.hasIndex(key) then return obj[key]",
@@ -364,18 +364,18 @@ export const utilFunctions = {
 		// "	if obj isa string and string.hasIndex(key) then return obj[key]",
 		// "	if obj isa number and number.hasIndex(key) then return obj[key]",
 		"	isaobj = obj",
-		"	while isaobj.hasIndex(\"__isa\")",
-		"		isaobj = obj[\"__isa\"]",
+		'	while isaobj.hasIndex("__isa")',
+		'		isaobj = obj["__isa"]',
 		"		if isaobj.hasIndex(key) then",
 		"			res = obj[key]",
-		"			if typeof(@res) == \"function\" and str(@res)[8:][1:-1].indexOf(\"self\") == 0 then return res(obj)",
+		'			if typeof(@res) == "function" and str(@res)[8:][1:-1].indexOf("self") == 0 then return res(obj)',
 		"			return obj[key]",
 		"		end if",
 		"	end while",
 		"	return null",
 		"end function",
 	].join("\n"),
-	"assign_objects": [
+	assign_objects: [
 		"assign_objects = function(target, source1, source2, source3)",
 		"	assign_to_list = function(target, source)",
 		"		if source isa list then",
@@ -418,12 +418,15 @@ export const utilFunctions = {
 		"	if source2 then assign_object(target, source2)",
 		"	if source3 then assign_object(target, source3)",
 		"	return target",
-		"end function"
+		"end function",
 	].join("\n"),
-	"nullish_coalescing_op": "nullish_coalescing_op = function(left, right)\n\tif @left == null then return @right\n\treturn @left\nend function",
-	"or_op": "or_op = function(left, right)\n\tif not @left then return @right\n\treturn @left\nend function",
-	"is_type": "is_type = function(value, type)\n\treturn typeof(@value) == type\nend function",
-	"conditional_expr": "conditional_expr = function(cond, when_true, when_false)\n\tif cond then return @when_true\n\treturn @when_false\nend function",
+	nullish_coalescing_op:
+		"nullish_coalescing_op = function(left, right)\n\tif @left == null then return @right\n\treturn @left\nend function",
+	or_op:
+		"or_op = function(left, right)\n\tif not @left then return @right\n\treturn @left\nend function",
+	is_type: "is_type = function(value, type)\n\treturn typeof(@value) == type\nend function",
+	conditional_expr:
+		"conditional_expr = function(cond, when_true, when_false)\n\tif cond then return @when_true\n\treturn @when_false\nend function",
 };
 
 let anonFunctionsCreated = 0;
@@ -431,12 +434,12 @@ export function createAnonFunction(body: string, params: string[], insertToUtils
 	const defaultParams = new Array(3).fill(0).map((_, i) => `param${i}`);
 
 	const nextName = `func_${anonFunctionsCreated}`; // A unique name
-	const paramString = Object.assign(defaultParams, params).join(",");
+	const paramString = Object.assign(defaultParams, params).join(", ");
 
 	const result = [
 		`${nextName} = function(${paramString})`,
 		...(body ? [body] : []),
-		`end function`
+		`end function`,
 	].join("\n");
 
 	anonFunctionsCreated++;
@@ -467,21 +470,45 @@ export function transpileString(typescriptString: string) {
 	const ctx = createContext();
 	NodeHandler.transpileContext = ctx;
 
-	const sourceFile = parseCode("file.ts", typescriptString);
+	const fileName = "file.ts";
+
+	const options: ts.CompilerOptions = {
+		target: ts.ScriptTarget.Latest,
+		noLib: true,
+		types: ["@grey-ts/types"],
+		verbatimModuleSyntax: true,
+		strict: true,
+		strictBindCallApply: false,
+		exactOptionalPropertyTypes: true,
+		noImplicitReturns: true,
+		noImplicitOverride: true,
+		noUnusedLocals: true,
+		noUnusedParameters: true,
+		noFallthroughCasesInSwitch: true,
+		noPropertyAccessFromIndexSignature: true,
+	};
+
+	const sourceFile = parseCode(fileName, typescriptString);
+	const host = ts.createCompilerHost(options);
+	const originalGetSourceFile = host.getSourceFile.bind(host);
+
+	host.getSourceFile = (name, languageVersion, onError, shouldCreateNewSourceFile) => {
+		if (name === fileName) {
+			return sourceFile;
+		}
+
+		return originalGetSourceFile(name, languageVersion, onError, shouldCreateNewSourceFile);
+	};
 
 	program = ts.createProgram({
-		rootNames: [sourceFile.fileName],
-		options: {
-			target: ts.ScriptTarget.Latest,
-			noLib: true,
-			types: ["@grey-ts/types"],
-			verbatimModuleSyntax: true,
-		},
+		rootNames: [fileName],
+		options,
+		host,
 	});
 
 	checker = program.getTypeChecker();
 
-	NodeHandler.handle(sourceFile);
+	NodeHandler.handle(program.getSourceFile(fileName)!);
 
 	if (utilitiesToInsert.size) {
 		ctx.output.unshift(...utilitiesToInsert.values());
@@ -509,8 +536,7 @@ export function transpileProgram(entryFileRelativePath: string): string[] {
 	const parsed = ts.parseJsonConfigFileContent(res.config, ts.sys, path.dirname(tsconfigPath));
 	// console.log(parsed)
 
-	if (!parsed.options.types)
-		parsed.options.types = [];
+	if (!parsed.options.types) parsed.options.types = [];
 
 	if (!parsed.options.types.includes("@grey-ts/types")) {
 		parsed.options.types.push("@grey-ts/types");

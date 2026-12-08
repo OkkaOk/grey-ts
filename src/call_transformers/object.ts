@@ -9,7 +9,7 @@ CallTransformer.register("ObjectConstructor.hasOwn", (_name, args) => {
 
 CallTransformer.register("ObjectConstructor.assign", (_name, args) => {
 	if (args.length < 2) throw "Invalid argument count";
-	return callUtilFunction("assign_objects", args.join(","));
+	return callUtilFunction("assign_objects", args.join(", "));
 });
 
 CallTransformer.register("ObjectConstructor.keys", (_name, args) => {
@@ -29,7 +29,7 @@ CallTransformer.register("ObjectConstructor.shuffle", (_name, args) => {
 });
 
 CallTransformer.register("ObjectConstructor.replace", (_name, args) => {
-	return `${args[0]}.replace(${args.slice(1).join(",")})`;
+	return `${args[0]}.replace(${args.slice(1).join(", ")})`;
 });
 
 CallTransformer.register("ObjectConstructor.remove", (_name, args) => {

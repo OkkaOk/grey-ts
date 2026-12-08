@@ -22,10 +22,8 @@ for (let i = 2; i < process.argv.length; i++) {
 		continue;
 	}
 
-	if (arg.startsWith("-") && !noMoreFlags)
-		flags.push(arg);
-	else
-		args.push(arg);
+	if (arg.startsWith("-") && !noMoreFlags) flags.push(arg);
+	else args.push(arg);
 }
 
 const root = findProjectRoot(process.cwd());
@@ -37,8 +35,7 @@ if (!command) {
 }
 
 function createOutputFile(fileIndex: number, basename: string, content: string) {
-	if (fileIndex > 0)
-		basename = `${basename}-${fileIndex}`;
+	if (fileIndex > 0) basename = `${basename}-${fileIndex}`;
 
 	const outFileName = args.length > 1 ? args[1]! : `${basename}.src`;
 	const outFilePath = path.join(outDirPath, outFileName);
@@ -62,8 +59,7 @@ if (command === "transpile") {
 		process.exit(0);
 	}
 
-	if (!fs.existsSync(outDirPath))
-		fs.mkdirSync(outDirPath);
+	if (!fs.existsSync(outDirPath)) fs.mkdirSync(outDirPath);
 
 	let content = "";
 	const fileContents: string[] = [];
@@ -79,8 +75,7 @@ if (command === "transpile") {
 		content += `${statement}\n`;
 	}
 
-	if (content.length)
-		fileContents.push(content);
+	if (content.length) fileContents.push(content);
 
 	for (let i = 0; i < fileContents.length; i++) {
 		if (i + 1 < fileContents.length) {
@@ -90,8 +85,7 @@ if (command === "transpile") {
 
 		createOutputFile(i, basename, fileContents[i]!);
 	}
-}
-else {
+} else {
 	console.log(`Invalid command: ${command}`);
 	process.exit(127);
 }

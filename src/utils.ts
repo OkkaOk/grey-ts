@@ -1,24 +1,58 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { apiNameMap, propertyAccessReplacements } from "./nameMap";
 import parseCode from "./parser";
-import { apiNameMap, propertyAccessReplacements } from "./replaceKeywords";
 import { checker, program, utilFunctions, utilitiesToInsert } from "./transpiler";
 
 const knownOperators = new Set([
-	"=", "+", "+=", "-", "-=", "++", "--", "**",
-	"&&", "==", "===", "!=", "!==", "??", "??=", "||=", "in",
-	"||", "<", "<=", ">", ">=", "*", "/", "%",
-	"*=", "/=", "%=", "**=", "<<=", ">>=", ">>>=",
-	"~", "&", "|", "^", "<<", ">>", ">>>", "instanceof"
+	"=",
+	"+",
+	"+=",
+	"-",
+	"-=",
+	"++",
+	"--",
+	"**",
+	"&&",
+	"==",
+	"===",
+	"!=",
+	"!==",
+	"??",
+	"??=",
+	"||=",
+	"in",
+	"||",
+	"<",
+	"<=",
+	">",
+	">=",
+	"*",
+	"/",
+	"%",
+	"*=",
+	"/=",
+	"%=",
+	"**=",
+	"<<=",
+	">>=",
+	">>>=",
+	"~",
+	"&",
+	"|",
+	"^",
+	"<<",
+	">>",
+	">>>",
+	"instanceof",
 ]);
 
 export function getOperatorToken(node: ts.Node) {
 	let operatorToken = ts.tokenToString(node.kind);
 	if (!operatorToken) return null;
 
-	if (!knownOperators.has(operatorToken))
-		throw `Can't handle operator '${operatorToken}' yet`;
+	if (!knownOperators.has(operatorToken)) throw `Can't handle operator '${operatorToken}' yet`;
 
 	if (operatorToken === "||") operatorToken = "or";
 	else if (operatorToken === "&&") operatorToken = "and";
@@ -29,26 +63,25 @@ export function getOperatorToken(node: ts.Node) {
 }
 
 export function transformString(value: string): string {
-	value = value
-		.replaceAll('"', '""')
-		.replaceAll("\n", ` \\n`);
+	value = value.replaceAll('"', '""').replaceAll("\n", ` \\n`);
 	return value;
 }
 
 export function nodeIsFunctionReference(node: ts.Node, type?: ts.Type) {
 	// Not a reference
-	if (ts.isCallOrNewExpression(node) || ts.isCallOrNewExpression(node.parent) && node === node.parent.expression)
+	if (
+		ts.isCallOrNewExpression(node) ||
+		(ts.isCallOrNewExpression(node.parent) && node === node.parent.expression)
+	)
 		return false;
 
 	// Declaring a function, not referencing
-	if (ts.isFunctionLike(node))
-		return false;
+	if (ts.isFunctionLike(node)) return false;
 
 	type ??= checker.getTypeAtLocation(node);
 
 	// If it doesn't have any call signatures, it's not even a function
-	if (!type.getCallSignatures().length)
-		return false;
+	if (!type.getCallSignatures().length) return false;
 
 	// console.log(node.getText(), ts.SyntaxKind[node.kind]);
 
@@ -62,8 +95,7 @@ export function ancestorCount(node: ts.Node, counter: (node: ts.Node) => boolean
 	let count = 0;
 	while (node.parent) {
 		node = node.parent;
-		if (counter(node))
-			count++;
+		if (counter(node)) count++;
 	}
 
 	return count;
@@ -75,14 +107,12 @@ export function asRef(value: string): string {
 }
 
 export function unRef(value: string): string {
-	while (value[0] === "@")
-		value = value.slice(1);
+	while (value[0] === "@") value = value.slice(1);
 	return value;
 }
 
 export function getSourceFiles(absPath: string): ts.SourceFile[] {
-	if (!fs.existsSync(absPath))
-		throw new Error(`File ${absPath} doesn't exist`);
+	if (!fs.existsSync(absPath)) throw new Error(`File ${absPath} doesn't exist`);
 
 	const output: ts.SourceFile[] = [];
 
@@ -92,7 +122,7 @@ export function getSourceFiles(absPath: string): ts.SourceFile[] {
 		const file = filePaths.shift()!;
 		const stat = fs.statSync(file);
 		if (stat.isDirectory()) {
-			filePaths.push(...fs.readdirSync(file).map(name => path.join(file, name)));
+			filePaths.push(...fs.readdirSync(file).map((name) => path.join(file, name)));
 			continue;
 		}
 
@@ -126,14 +156,12 @@ export function replaceIdentifier(original: string, type: ts.Type, propertyName?
 
 	const replaceValue: string | undefined = apiNameMap[symbolFullName];
 	// console.log(original, symbolFullName, replaceValue);
-	if (!replaceValue)
-		return original;
+	if (!replaceValue) return original;
 
 	// Without this for example this happens: "const oldUserInput = userInput" would turn into "@user_input = @user_input"
 	const dotIndex = symbolFullName.lastIndexOf(".");
 	const strToReplace = dotIndex !== null ? symbolFullName.slice(dotIndex + 1) : symbolFullName;
-	if (strToReplace !== original)
-		return original;
+	if (strToReplace !== original) return original;
 
 	return replaceValue;
 }
@@ -145,8 +173,7 @@ export function replacePropertyAccess(original: string, symbol?: ts.Symbol) {
 
 	const replaceValue: string | undefined = propertyAccessReplacements[symbolFullName];
 	// console.log(original, symbolFullName, replaceValue);
-	if (!replaceValue || original !== symbolFullName)
-		return original;
+	if (!replaceValue || original !== symbolFullName) return original;
 
 	return replaceValue;
 }
@@ -166,25 +193,43 @@ export function callUtilFunction(functionName: keyof typeof utilFunctions, ...pa
 }
 
 export function printNodeAST(node: ts.Node, output: string[] = [], depth = 0, isRoot = true) {
-	const name = ts.isDeclarationStatement(node) || ts.isExpression(node) ? ts.getNameOfDeclaration(node)?.getText() ?? "" : "";
+	const name =
+		ts.isDeclarationStatement(node) || ts.isExpression(node)
+			? (ts.getNameOfDeclaration(node)?.getText() ?? "")
+			: "";
 	output.push(`${"| ".repeat(depth)}${ts.SyntaxKind[node.kind]} (${node.kind}) ${name}`);
-	node.forEachChild(child => printNodeAST(child, output, depth + 1, false));
+	node.forEachChild((child) => printNodeAST(child, output, depth + 1, false));
 
 	if (isRoot) console.log(output.join("\n"));
 }
 
 export const assignmentOperators = new Set<string>([
-	"=", "??=", "||=", "-=", "+=", "*=",
-	"/=", "%=", "**=", "<<=", ">>=", ">>>=",
+	"=",
+	"??=",
+	"||=",
+	"-=",
+	"+=",
+	"*=",
+	"/=",
+	"%=",
+	"**=",
+	"<<=",
+	">>=",
+	">>>=",
 ]);
 
 export function valueIsBeingAssignedToNode(node: ts.Node): boolean {
-	if (ts.hasOnlyExpressionInitializer(node.parent) && node === node.parent.name)
-		return true;
+	if (ts.hasOnlyExpressionInitializer(node.parent) && node === node.parent.name) return true;
 
-	const assignAncestor = ts.findAncestor(node, ancestor => {
-		if (ancestor.parent && ts.isBinaryExpression(ancestor.parent) && ancestor === ancestor.parent.left) {
-			const token = ts.tokenToString(ancestor.parent.operatorToken.kind) || ancestor.parent.operatorToken.getText();
+	const assignAncestor = ts.findAncestor(node, (ancestor) => {
+		if (
+			ancestor.parent &&
+			ts.isBinaryExpression(ancestor.parent) &&
+			ancestor === ancestor.parent.left
+		) {
+			const token =
+				ts.tokenToString(ancestor.parent.operatorToken.kind) ||
+				ancestor.parent.operatorToken.getText();
 			return assignmentOperators.has(token);
 		}
 

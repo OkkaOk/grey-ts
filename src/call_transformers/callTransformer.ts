@@ -1,10 +1,20 @@
 import path from "node:path";
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import { checker, extensionFunctions, type TranspileContext, utilitiesToInsert } from "../transpiler";
+import {
+	checker,
+	extensionFunctions,
+	type TranspileContext,
+	utilitiesToInsert,
+} from "../transpiler";
 import { callUtilFunction, getSourceFiles } from "../utils";
 
-type CallHandlerType = (functionName: string, callArgs: string[], node: ts.CallExpression, ctx: TranspileContext) => string;
+type CallHandlerType = (
+	functionName: string,
+	callArgs: string[],
+	node: ts.CallExpression,
+	ctx: TranspileContext,
+) => string;
 
 export class CallTransformer {
 	private static handlers = new Map<string, CallHandlerType>();
@@ -16,18 +26,23 @@ export class CallTransformer {
 		this.handlers.set(symbolFullName, handler);
 	}
 
-	static handle(type: ts.Type, functionName: string, callArgs: string[], node: ts.CallExpression, ctx: TranspileContext): string | null {
+	static handle(
+		type: ts.Type,
+		functionName: string,
+		callArgs: string[],
+		node: ts.CallExpression,
+		ctx: TranspileContext,
+	): string | null {
 		let symbolFullName = "";
 		if (type.isUnion()) {
-			let result: string | null = null
+			let result: string | null = null;
 			for (const t of type.types) {
 				// This needs to be called so put it into a variable temorarily
 				const res = CallTransformer.handle(t, functionName, callArgs, node, ctx);
 				result ??= res;
 			}
 			return result;
-		}
-		else if (type.symbol) {
+		} else if (type.symbol) {
 			symbolFullName = checker.getFullyQualifiedName(type.symbol);
 		}
 
@@ -39,9 +54,12 @@ export class CallTransformer {
 		}
 
 		if (symbolFullName in extensionFunctions) {
-			utilitiesToInsert.set(symbolFullName, extensionFunctions[symbolFullName as keyof typeof extensionFunctions]);
+			utilitiesToInsert.set(
+				symbolFullName,
+				extensionFunctions[symbolFullName as keyof typeof extensionFunctions],
+			);
 
-			const params = callArgs.length ? `(${callArgs.join(",")})` : "";
+			const params = callArgs.length ? `(${callArgs.join(", ")})` : "";
 			return `${functionName}${params}`;
 		}
 
@@ -52,17 +70,16 @@ export class CallTransformer {
 	}
 }
 
-CallTransformer.register("Function.toString", (name) => {
-	const func = name.slice(0, name.lastIndexOf("."));
-	return `str(@${func})`;
-});
+// CallTransformer.register("Function.toString", (name) => {
+// 	const func = name.slice(0, name.lastIndexOf("."));
+// 	return `str(@${func})`;
+// });
 
 CallTransformer.register("GreyHack.include", (_name, _args, node, ctx) => {
 	if (!node.arguments.length) return "";
 
 	const fileArg = node.arguments[0]!;
-	if (!ts.isStringLiteralLike(fileArg))
-		throw "You can't include variables";
+	if (!ts.isStringLiteralLike(fileArg)) throw "You can't include variables";
 
 	const absPath = path.resolve(ctx.currentFolder, fileArg.text);
 	const sources = getSourceFiles(absPath);
@@ -75,7 +92,7 @@ CallTransformer.register("GreyHack.include", (_name, _args, node, ctx) => {
 });
 
 CallTransformer.register("GreyHack.isType", (_name, args) => {
-	return callUtilFunction("is_type", args.join(","));
+	return callUtilFunction("is_type", args.join(", "));
 });
 
 CallTransformer.register("Boolean", (_name, args) => {

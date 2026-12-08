@@ -1,7 +1,6 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 
-
 NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
 	if (!node.condition || !node.initializer || !node.incrementor) {
 		throw "Can't transpile this type of for loop.";
@@ -13,18 +12,21 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
 	const statement = NodeHandler.handle(node.statement);
 
 	function hasContinue(n: ts.Node): boolean {
-		if (n.getChildren().some(child => {
-			if (ts.isContinueStatement(child))
-				return true;
+		if (
+			n.getChildren().some((child) => {
+				if (ts.isContinueStatement(child)) return true;
 
-			return hasContinue(child);
-		})) {
+				return hasContinue(child);
+			})
+		) {
 			return true;
 		}
 		return false;
 	}
 
-	const labelIf = ts.isLabeledStatement(node.parent) ? `	if ${node.parent.label.text}Broke then break` : "";
+	const labelIf = ts.isLabeledStatement(node.parent)
+		? `	if ${node.parent.label.text}Broke then break`
+		: "";
 
 	if (!hasContinue(node)) {
 		return [
@@ -33,7 +35,7 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
 			`	${statement.trimStart()}`,
 			...(labelIf ? [labelIf] : []),
 			`	${incrementor}`,
-			`end while`
+			`end while`,
 		].join("\n");
 	}
 
@@ -60,23 +62,25 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
 
 NodeHandler.register(ts.SyntaxKind.ForOfStatement, (node: ts.ForOfStatement) => {
 	if (!ts.isVariableDeclarationList(node.initializer)) {
-		throw `Can't handle this 'for of' statement as '${NodeHandler.handle(node.initializer)}' is not initialized there`
+		throw `Can't handle this 'for of' statement as '${NodeHandler.handle(node.initializer)}' is not initialized there`;
 	}
 
 	if (node.initializer.declarations.length > 1) {
-		throw "Can't have more than 1 variable declarations in a 'for of' statement"
+		throw "Can't have more than 1 variable declarations in a 'for of' statement";
 	}
 
 	const varName = NodeHandler.handle(node.initializer.declarations[0]!.name);
 	const objToLoop = NodeHandler.handle(node.expression);
 
-	const labelIf = ts.isLabeledStatement(node.parent) ? `	if ${node.parent.label.text}Broke then break` : "";
+	const labelIf = ts.isLabeledStatement(node.parent)
+		? `	if ${node.parent.label.text}Broke then break`
+		: "";
 
 	return [
 		`for ${varName} in ${objToLoop}`,
 		`${NodeHandler.handle(node.statement)}`,
 		...(labelIf ? [labelIf] : []),
-		`end for`
+		`end for`,
 	].join("\n");
 });
 
@@ -86,18 +90,20 @@ NodeHandler.register(ts.SyntaxKind.ForInStatement, (node: ts.ForInStatement) => 
 	}
 
 	if (node.initializer.declarations.length > 1) {
-		throw "Can't have more than 1 variable declarations in a 'for in' statement"
+		throw "Can't have more than 1 variable declarations in a 'for in' statement";
 	}
 
 	const varName = NodeHandler.handle(node.initializer.declarations[0]!.name);
 	const objToLoop = NodeHandler.handle(node.expression);
-	const labelIf = ts.isLabeledStatement(node.parent) ? `	if ${node.parent.label.text}Broke then break` : "";
+	const labelIf = ts.isLabeledStatement(node.parent)
+		? `	if ${node.parent.label.text}Broke then break`
+		: "";
 
 	return [
 		`for ${varName} in ${objToLoop}.indexes`,
 		`${NodeHandler.handle(node.statement)}`,
 		...(labelIf ? [labelIf] : []),
-		`end for`
+		`end for`,
 	].join("\n");
 });
 
@@ -105,9 +111,12 @@ NodeHandler.register(ts.SyntaxKind.IfStatement, (node: ts.IfStatement) => {
 	const condition = NodeHandler.handle(node.expression);
 	const thenStatement = NodeHandler.handle(node.thenStatement);
 
-	if (!ts.isBlock(node.thenStatement) && !ts.isIfStatement(node.thenStatement) && !ts.isIfStatement(node.parent)) {
-		if (!node.elseStatement)
-			return `if ${condition} then ${thenStatement}`;
+	if (
+		!ts.isBlock(node.thenStatement) &&
+		!ts.isIfStatement(node.thenStatement) &&
+		!ts.isIfStatement(node.parent)
+	) {
+		if (!node.elseStatement) return `if ${condition} then ${thenStatement}`;
 		else if (!ts.isBlock(node.elseStatement) && !ts.isIfStatement(node.elseStatement))
 			return `if ${condition} then ${thenStatement} else ${NodeHandler.handle(node.elseStatement)}`;
 	}
@@ -118,8 +127,7 @@ NodeHandler.register(ts.SyntaxKind.IfStatement, (node: ts.IfStatement) => {
 		if (ts.isIfStatement(node.elseStatement)) {
 			output += `\nelse ${NodeHandler.handle(node.elseStatement)}`;
 			return output;
-		}
-		else {
+		} else {
 			output += `\nelse\n\t${NodeHandler.handle(node.elseStatement).trimStart()}`;
 		}
 	}
@@ -131,19 +139,23 @@ NodeHandler.register(ts.SyntaxKind.IfStatement, (node: ts.IfStatement) => {
 
 NodeHandler.register(ts.SyntaxKind.WhileStatement, (node: ts.WhileStatement) => {
 	const expression = NodeHandler.handle(node.expression);
-	const labelIf = ts.isLabeledStatement(node.parent) ? `	if ${node.parent.label.text}Broke then break` : "";
+	const labelIf = ts.isLabeledStatement(node.parent)
+		? `	if ${node.parent.label.text}Broke then break`
+		: "";
 
 	return [
 		`while ${expression}`,
 		`	${NodeHandler.handle(node.statement).trimStart()}`,
 		...(labelIf ? [labelIf] : []),
-		`end while`
+		`end while`,
 	].join("\n");
 });
 
 NodeHandler.register(ts.SyntaxKind.DoStatement, (node: ts.DoStatement) => {
 	const expression = NodeHandler.handle(node.expression);
-	const labelIf = ts.isLabeledStatement(node.parent) ? `	if ${node.parent.label.text}Broke then break` : "";
+	const labelIf = ts.isLabeledStatement(node.parent)
+		? `	if ${node.parent.label.text}Broke then break`
+		: "";
 
 	return [
 		`did_once = 0`,
@@ -151,7 +163,7 @@ NodeHandler.register(ts.SyntaxKind.DoStatement, (node: ts.DoStatement) => {
 		`	did_once = 1`,
 		`	${NodeHandler.handle(node.statement).trimStart()}`,
 		...(labelIf ? [labelIf] : []),
-		`end while`
+		`end while`,
 	].join("\n");
 });
 
@@ -163,9 +175,9 @@ NodeHandler.register(ts.SyntaxKind.ContinueStatement, (_node: ts.ContinueStateme
 NodeHandler.register(ts.SyntaxKind.BreakStatement, (node: ts.BreakStatement) => {
 	if (node.label) {
 		if (!ts.isBlock(node.parent))
-			throw "A break statement with a label must be in a block";
+			throw "A break statement with a label must be in a block (i.e. curly braces)";
 
-		return `${NodeHandler.handle(node.label)}Broke = 1\nbreak`
+		return `${NodeHandler.handle(node.label)}Broke = 1\nbreak`;
 	}
 	return "break";
 });
@@ -173,8 +185,9 @@ NodeHandler.register(ts.SyntaxKind.BreakStatement, (node: ts.BreakStatement) => 
 NodeHandler.register(ts.SyntaxKind.ReturnStatement, (node: ts.ReturnStatement) => {
 	if (!node.expression) {
 		// We're inside a constructor, but not inside an inner function
-		if (ts.findAncestor(node, (n) => ts.isConstructorDeclaration(n)) &&
-			!ts.findAncestor(node, n => ts.isFunctionLike(n))
+		if (
+			ts.findAncestor(node, (n) => ts.isConstructorDeclaration(n)) &&
+			!ts.findAncestor(node, (n) => ts.isFunctionLike(n))
 		) {
 			return "return self";
 		}
@@ -187,6 +200,6 @@ NodeHandler.register(ts.SyntaxKind.ReturnStatement, (node: ts.ReturnStatement) =
 
 NodeHandler.register<ts.LabeledStatement>(ts.SyntaxKind.LabeledStatement, (node) => {
 	return `${NodeHandler.handle(node.label)}Broke = 0\n${NodeHandler.handle(node.statement)}`;
-})
+});
 
 // TODO: switch statement, maybe trycatch and throw somehow

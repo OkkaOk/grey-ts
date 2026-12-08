@@ -9,10 +9,10 @@ const result = await Bun.build({
 	format: "esm",
 	minify: false,
 	sourcemap: "none",
-	packages: "external"
+	packages: "external",
 });
 
 if (!result.success) {
-	console.error('Build failed:', result.logs);
+	console.error("Build failed:", result.logs);
 	process.exit(1);
 }

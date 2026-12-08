@@ -14,7 +14,11 @@ bun run src/index.ts transpile pathToMyFile.ts
 
 Or build this source and add in another project, then in your project run
 ```bash
-bun/npx greyts transpile pathToMyFile.ts
+# npx
+npx greyts transpile pathToMyFile.ts
+
+# bun
+bun greyts transpile pathToMyFile.ts
 ```
 
 

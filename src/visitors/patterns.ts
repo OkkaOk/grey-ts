@@ -27,4 +27,4 @@ NodeHandler.register<ts.BindingElement>(ts.SyntaxKind.BindingElement, (node) => 
 	if (!ts.isIdentifier(node.name)) throw "Nested binding patterns are not supported";
 
 	return NodeHandler.handle(node.name);
-})
+});

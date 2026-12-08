@@ -11,10 +11,12 @@ interface PartialFunctionNode {
 export function handleFunctionBodyAndParams(
 	node: PartialFunctionNode,
 	ctx: TranspileContext,
-): { params: string[], body: string, functionOutput: string; } {
+): { params: string[]; body: string; functionOutput: string } {
 	const oldBindingElements = Object.keys(ctx.bindingElements);
-	const params = node.parameters.map(param => NodeHandler.handle(param));
-	const newBindingElements = Object.keys(ctx.bindingElements).filter(b => !oldBindingElements.includes(b));
+	const params = node.parameters.map((param) => NodeHandler.handle(param));
+	const newBindingElements = Object.keys(ctx.bindingElements).filter(
+		(b) => !oldBindingElements.includes(b),
+	);
 
 	const body = !node.body
 		? ""
@@ -30,23 +32,30 @@ export function handleFunctionBodyAndParams(
 	const functionOutput = [
 		`function${params.length ? `(${params.join(", ")})` : ""}`,
 		...(body ? [body] : []),
-		`end function`
+		`end function`,
 	].join("\n");
 
 	return {
 		body,
 		params,
-		functionOutput
+		functionOutput,
 	};
 }
 
 NodeHandler.register(ts.SyntaxKind.Block, (node: ts.Block) => {
-	const output = node.statements.map(val => {
-		let statement = NodeHandler.handle(val);
-		statement = statement.split("\n").filter(s => !!s).map(line => `\t${line}`).join("\n");
+	const output = node.statements
+		.map((val) => {
+			let statement = NodeHandler.handle(val);
+			statement = statement
+				.split("\n")
+				.filter((s) => !!s)
+				.map((line) => `\t${line}`)
+				.join("\n");
 
-		return statement;
-	}).filter(s => !!s).join("\n");
+			return statement;
+		})
+		.filter((s) => !!s)
+		.join("\n");
 
 	return output;
 });
@@ -59,11 +68,9 @@ NodeHandler.register(ts.SyntaxKind.MethodDeclaration, (node: ts.MethodDeclaratio
 
 NodeHandler.register(ts.SyntaxKind.FunctionDeclaration, (node: ts.FunctionDeclaration, ctx) => {
 	// Is a function overload.
-	if (!node.body)
-		return "";
+	if (!node.body) return "";
 
-	if (node.modifiers?.some(m => m.kind === ts.SyntaxKind.DeclareKeyword))
-		return "";
+	if (node.modifiers?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)) return "";
 
 	const func = handleFunctionBodyAndParams(node, ctx);
 	const name = node.name ? node.name.text : "anon";
@@ -74,7 +81,10 @@ NodeHandler.register(ts.SyntaxKind.ArrowFunction, (node: ts.ArrowFunction, ctx) 
 	const func = handleFunctionBodyAndParams(node, ctx);
 
 	if (ts.isCallOrNewExpression(node.parent) || ts.isParenthesizedExpression(node.parent)) {
-		const mainNode = ts.findAncestor(node.parent, n => n.parent && (ts.isBlock(n.parent) || ts.isSourceFile(n.parent)));
+		const mainNode = ts.findAncestor(
+			node.parent,
+			(n) => n.parent && (ts.isBlock(n.parent) || ts.isSourceFile(n.parent)),
+		);
 
 		// Shouldn't ever happen because in the case where there wasn't a block ancestor, it should be sourceFile then.
 		// But if for some reason it does happen, the function gets put at the top of the output file
@@ -88,7 +98,11 @@ NodeHandler.register(ts.SyntaxKind.ArrowFunction, (node: ts.ArrowFunction, ctx) 
 		return `@${anon.name}`;
 	}
 
-	if (ts.hasOnlyExpressionInitializer(node.parent) || ts.isBinaryExpression(node.parent) || ts.isReturnStatement(node.parent)) {
+	if (
+		ts.hasOnlyExpressionInitializer(node.parent) ||
+		ts.isBinaryExpression(node.parent) ||
+		ts.isReturnStatement(node.parent)
+	) {
 		return func.functionOutput;
 	}
 

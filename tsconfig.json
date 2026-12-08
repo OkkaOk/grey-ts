@@ -2,17 +2,13 @@
 	"compilerOptions": {
 		"outDir": "dist",
 		// Environment setup & latest features
-		"lib": [
-			"ESNext"
-		],
+		"lib": ["ESNext"],
 		"target": "esnext",
 		"module": "preserve",
 		"moduleResolution": "bundler",
 		"moduleDetection": "force",
 		"allowJs": true,
-		"typeRoots": [
-			"./node_modules/@types",
-		],
+		"typeRoots": ["./node_modules/@types"],
 
 		"allowImportingTsExtensions": false,
 		"verbatimModuleSyntax": true,
@@ -30,6 +26,6 @@
 		"noUnusedLocals": false,
 		"noUnusedParameters": false,
 		"noPropertyAccessFromIndexSignature": false
-	},
+	}
 	// "include": ["src"],
 }

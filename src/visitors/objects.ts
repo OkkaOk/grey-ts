@@ -1,25 +1,34 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import { checker, type TranspileContext } from "../transpiler";
-import { asRef, callUtilFunction, nodeIsFunctionReference, replaceIdentifier, replacePropertyAccess, valueIsBeingAssignedToNode } from "../utils";
+import {
+	asRef,
+	callUtilFunction,
+	nodeIsFunctionReference,
+	replaceIdentifier,
+	replacePropertyAccess,
+	valueIsBeingAssignedToNode,
+} from "../utils";
 
-function shouldGetSafely(node: ts.PropertyAccessExpression | ts.ElementAccessExpression, ctx: TranspileContext) {
-	if (ts.isNonNullExpression(node.parent))
-		return false;
+function shouldGetSafely(
+	node: ts.PropertyAccessExpression | ts.ElementAccessExpression,
+	ctx: TranspileContext,
+) {
+	if (ts.isNonNullExpression(node.parent)) return false;
 
 	// Can't get the function calls to work with get_property
-	const callParent = ts.findAncestor(node, (n) => n.parent && ts.isCallExpression(n.parent) && n.parent.expression === n);
+	const callParent = ts.findAncestor(
+		node,
+		(n) => n.parent && ts.isCallExpression(n.parent) && n.parent.expression === n,
+	);
 	if (callParent) return false;
 
-	if (ctx.forceSafeAccess)
-		return true;
+	if (ctx.forceSafeAccess) return true;
 
-	if (valueIsBeingAssignedToNode(node))
-		return false;
+	if (valueIsBeingAssignedToNode(node)) return false;
 
 	if (ts.isElementAccessExpression(node)) {
-		if (ts.isNumericLiteral(node.argumentExpression) && !node.questionDotToken)
-			return false;
+		if (ts.isNumericLiteral(node.argumentExpression) && !node.questionDotToken) return false;
 		return true;
 	}
 
@@ -28,58 +37,81 @@ function shouldGetSafely(node: ts.PropertyAccessExpression | ts.ElementAccessExp
 
 	// Check if the node has a nullish type.
 	// If not, return false even if there was a questionDot token.
-	const hasNullish = type.types.some(t => t.flags === ts.TypeFlags.Undefined || ts.TypeFlags.Null);
+	const hasNullish = type.types.some(
+		(t) => t.flags === ts.TypeFlags.Undefined || ts.TypeFlags.Null,
+	);
 	if (!hasNullish) return false;
 
 	return true;
 }
 
-NodeHandler.register(ts.SyntaxKind.PropertyAccessExpression, (node: ts.PropertyAccessExpression, ctx) => {
-	const left = NodeHandler.handle(node.expression);
+NodeHandler.register(
+	ts.SyntaxKind.PropertyAccessExpression,
+	(node: ts.PropertyAccessExpression, ctx) => {
+		const left = NodeHandler.handle(node.expression);
 
-	let right = NodeHandler.handle(node.name);
-	right = replaceIdentifier(right, checker.getTypeAtLocation(node.expression), right);
-	// right = unRef(right);
+		let right = NodeHandler.handle(node.name);
+		right = replaceIdentifier(right, checker.getTypeAtLocation(node.expression), right);
+		// right = unRef(right);
 
-	// We've imported something like this: import * as lib from "mylib"
-	// Next when we use lib.func() we omit the lib. so it becomes func()
-	if (ctx.namespaceImports[ctx.currentFilePath]?.has(left))
-		return right;
+		// We've imported something like this: import * as lib from "mylib"
+		// Next when we use lib.func() we omit the lib. so it becomes func()
+		if (ctx.namespaceImports[ctx.currentFilePath]?.has(left)) return right;
 
-	if (shouldGetSafely(node, ctx))
-		return callUtilFunction("get_property", left, `"${right}"`);
+		if (shouldGetSafely(node, ctx)) return callUtilFunction("get_property", left, `"${right}"`);
 
-	const nodeSymbol = checker.getSymbolAtLocation(node);
-	let output = `${left}.${right}`;
-	output = replacePropertyAccess(output, nodeSymbol);
+		const nodeSymbol = checker.getSymbolAtLocation(node);
+		const baseOutput = `${left}.${right}`;
+		let output = replacePropertyAccess(baseOutput, nodeSymbol);
 
+		// Something like fn.toString()
+		if (nodeIsFunctionReference(node.expression) && output === baseOutput) {
+			output = `(@${left}).${right}`;
+		}
 
-	if (nodeIsFunctionReference(node))
-		output = asRef(output);
+		if (nodeIsFunctionReference(node)) output = asRef(output);
 
-	return output;
-});
+		return output;
+	},
+);
 
-NodeHandler.register(ts.SyntaxKind.ElementAccessExpression, (node: ts.ElementAccessExpression, ctx) => {
-	const left = NodeHandler.handle(node.expression);
-	let right: string;
+NodeHandler.register(
+	ts.SyntaxKind.ElementAccessExpression,
+	(node: ts.ElementAccessExpression, ctx) => {
+		const left = NodeHandler.handle(node.expression);
+		let right: string;
 
-	if (ts.isStringLiteral(node.argumentExpression)) {
-		const leftType = checker.getTypeAtLocation(node.expression);
-		right = `"${replaceIdentifier(node.argumentExpression.text, leftType, node.argumentExpression.text)}"`;
-	}
-	else {
-		right = NodeHandler.handle(node.argumentExpression);
-	}
+		if (ts.isStringLiteral(node.argumentExpression)) {
+			const leftType = checker.getTypeAtLocation(node.expression);
+			right = `"${replaceIdentifier(node.argumentExpression.text, leftType, node.argumentExpression.text)}"`;
+		} else {
+			right = NodeHandler.handle(node.argumentExpression);
+		}
 
-	if (shouldGetSafely(node, ctx)) {
-		return callUtilFunction("get_property", left, `${right}`);
-	}
+		if (shouldGetSafely(node, ctx)) {
+			return callUtilFunction("get_property", left, `${right}`);
+		}
 
-	return `${left}[${right}]`;
-});
+		// Something like fn["toString"]
+		if (nodeIsFunctionReference(node.expression)) {
+			if (ts.isStringLiteral(node.argumentExpression)) {
+				return `(@${left}).${right.slice(1, -1)}`;
+			} else {
+				throw "Transpiler can't handle element access expressions with computed keys for function references yet.";
+			}
+		}
 
-function handleObjectLiteralExpression(node: ts.ObjectLiteralExpression, ctx: TranspileContext, currObj?: string[], outObjects?: string[], funcs?: string[]): string {
+		return `${left}[${right}]`;
+	},
+);
+
+function handleObjectLiteralExpression(
+	node: ts.ObjectLiteralExpression,
+	ctx: TranspileContext,
+	currObj?: string[],
+	outObjects?: string[],
+	funcs?: string[],
+): string {
 	currObj ??= [];
 	outObjects ??= [];
 	funcs ??= [];
@@ -92,10 +124,9 @@ function handleObjectLiteralExpression(node: ts.ObjectLiteralExpression, ctx: Tr
 		objectName = NodeHandler.handle(node.parent.left);
 
 	function pushObj() {
-		if (!currObj?.length)
-			return "";
+		if (!currObj?.length) return "";
 
-		const res = currObj.filter(s => s !== "").join(",");
+		const res = currObj.filter((s) => s !== "").join(", ");
 		if (res) {
 			outObjects?.push(`{ ${res} }`);
 		}
@@ -139,12 +170,13 @@ function handleObjectLiteralExpression(node: ts.ObjectLiteralExpression, ctx: Tr
 	}
 
 	pushObj();
-	if (!outObjects.length)
+	if (!outObjects.length) {
 		outObjects.push("{}");
+	}
 
 	let output = outObjects[0]!;
 	if (outObjects.length > 1) {
-		output = callUtilFunction("assign_objects", output, `[${outObjects.slice(1).join(",")}]`);
+		output = callUtilFunction("assign_objects", output, `[${outObjects.slice(1).join(", ")}]`);
 	}
 
 	if (funcs.length) {
@@ -152,7 +184,7 @@ function handleObjectLiteralExpression(node: ts.ObjectLiteralExpression, ctx: Tr
 			throw "You can't have method declarations inside an object that is not being assigned to a variable";
 		}
 
-		output += `\n${funcs.map(func => `${objectName}.${func}`).join("\n")}`;
+		output += `\n${funcs.map((func) => `${objectName}.${func}`).join("\n")}`;
 	}
 
 	return output;

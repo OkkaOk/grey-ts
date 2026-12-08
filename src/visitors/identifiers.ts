@@ -8,17 +8,22 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 
 	let name = node.text;
 
-	if (name === "undefined")
-		return "null"; // No undefined in greyscript
+	if (name === "undefined") return "null"; // No undefined in greyscript
 
 	name = replaceIdentifier(node.text, type);
 
 	const symbolFullName = type.symbol ? checker.getFullyQualifiedName(type.symbol) : "";
 	if (symbolFullName in globalObjects) {
-		utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName as keyof typeof globalObjects]!);
+		utilitiesToInsert.set(
+			symbolFullName,
+			globalObjects[symbolFullName as keyof typeof globalObjects]!,
+		);
 	}
 
-	if (ctx.namedImports[ctx.currentFilePath] && Object.hasOwn(ctx.namedImports[ctx.currentFilePath]!, name)) {
+	if (
+		ctx.namedImports[ctx.currentFilePath] &&
+		Object.hasOwn(ctx.namedImports[ctx.currentFilePath]!, name)
+	) {
 		name = ctx.namedImports[ctx.currentFilePath]![name]!;
 	}
 
@@ -28,8 +33,7 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 
 	if (ts.isCallOrNewExpression(node.parent) && node !== node.parent.expression) {
 		// Is inside a call expression and is a function reference
-		if (nodeIsFunctionReference(node, type))
-			name = asRef(name);
+		if (nodeIsFunctionReference(node, type)) name = asRef(name);
 	}
 
 	return name;
@@ -57,7 +61,10 @@ NodeHandler.register(ts.SyntaxKind.Parameter, (node: ts.ParameterDeclaration, ct
 });
 
 NodeHandler.register(ts.SyntaxKind.NumericLiteral, (node: ts.NumericLiteral) => node.text);
-NodeHandler.register(ts.SyntaxKind.StringLiteral, (node: ts.StringLiteral) => `"${transformString(node.text)}"`);
+NodeHandler.register(
+	ts.SyntaxKind.StringLiteral,
+	(node: ts.StringLiteral) => `"${transformString(node.text)}"`,
+);
 NodeHandler.register(ts.SyntaxKind.NullKeyword, () => "null");
 NodeHandler.register(ts.SyntaxKind.UndefinedKeyword, () => "null");
 NodeHandler.register(ts.SyntaxKind.FalseKeyword, () => "0");
@@ -79,17 +86,20 @@ NodeHandler.register(ts.SyntaxKind.ThisKeyword, (node: ts.ThisExpression) => {
 });
 
 NodeHandler.register(ts.SyntaxKind.SuperKeyword, (node: ts.SuperExpression) => {
-	if (ts.isPropertyAccessExpression(node.parent) || ts.isElementAccessExpression(node.parent)) return "super";
+	if (ts.isPropertyAccessExpression(node.parent) || ts.isElementAccessExpression(node.parent))
+		return "super";
 	return "super.constructor";
 });
 
-NodeHandler.register(ts.SyntaxKind.RegularExpressionLiteral, (node: ts.RegularExpressionLiteral) => {
-	const start = node.text.indexOf("/")! + 1;
-	const end = node.text.lastIndexOf("/")!;
+NodeHandler.register(
+	ts.SyntaxKind.RegularExpressionLiteral,
+	(node: ts.RegularExpressionLiteral) => {
+		const start = node.text.indexOf("/")! + 1;
+		const end = node.text.lastIndexOf("/")!;
 
-	const flags = node.text.slice(end + 1);
-	if (flags)
-		throw "Regex flags are not supported yet";
+		const flags = node.text.slice(end + 1);
+		if (flags) throw "Regex flags are not supported yet";
 
-	return `"${node.text.slice(start, end).replaceAll('"', '""')}"`;
-});
+		return `"${node.text.slice(start, end).replaceAll('"', '""')}"`;
+	},
+);

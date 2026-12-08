@@ -3,14 +3,17 @@ import * as path from "node:path";
 import ts from "typescript";
 import { program, type TranspileContext } from "./transpiler";
 
-type HandlerType<T extends ts.Node> = (node: T, ctx: TranspileContext, ...extraArgs: any[]) => string;
+type HandlerType<T extends ts.Node> = (
+	node: T,
+	ctx: TranspileContext,
+	...extraArgs: any[]
+) => string;
 export class NodeHandler {
 	static handlers: Map<ts.SyntaxKind, HandlerType<any>> = new Map();
 	static transpileContext: TranspileContext;
 
 	static register<T extends ts.Node>(kind: T["kind"], handler: HandlerType<T>) {
-		if (this.handlers.has(kind))
-			throw `${ts.SyntaxKind[kind]} (${kind}) is already registered`;
+		if (this.handlers.has(kind)) throw `${ts.SyntaxKind[kind]} (${kind}) is already registered`;
 
 		this.handlers.set(kind, handler);
 	}
@@ -18,7 +21,9 @@ export class NodeHandler {
 	static handle(node: ts.Node): string {
 		const handler = this.handlers.get(node.kind);
 		if (!handler) {
-			console.log(`Unsupported syntax ${ts.SyntaxKind[node.kind]} (kind ${node.kind}) was not transpiled: ${node.getText()}`);
+			console.log(
+				`Unsupported syntax ${ts.SyntaxKind[node.kind]} (kind ${node.kind}) was not transpiled: ${node.getText()}`,
+			);
 			this.printLineAndCol(node);
 			return ts.isBlock(node.parent) || ts.isSourceFile(node.parent) ? "" : "null";
 		}
@@ -30,11 +35,7 @@ export class NodeHandler {
 			const extra = this.transpileContext.extraOutput.get(node);
 			if (!extra) return result;
 
-			return [
-				...extra.before,
-				result,
-				...extra.after,
-			].join("\n");
+			return [...extra.before, result, ...extra.after].join("\n");
 		} catch (error) {
 			console.error(error);
 
@@ -57,7 +58,9 @@ export class NodeHandler {
 	private static printLineAndCol(node: ts.Node) {
 		const source = node.getSourceFile();
 		const lineAndChar = source.getLineAndCharacterOfPosition(node.pos);
-		console.log(`At ${source.fileName}: line ${lineAndChar.line + 1}, col ${lineAndChar.character + 1}`);
+		console.log(
+			`At ${source.fileName}: line ${lineAndChar.line + 1}, col ${lineAndChar.character + 1}`,
+		);
 	}
 }
 
@@ -68,15 +71,16 @@ NodeHandler.register(ts.SyntaxKind.EndOfFileToken, () => "");
 NodeHandler.register(ts.SyntaxKind.EmptyStatement, () => "");
 
 NodeHandler.register<ts.SourceFile>(ts.SyntaxKind.SourceFile, (sourceFile, ctx) => {
-	if (ctx.visitedFiles.has(sourceFile.fileName))
-		return "";
+	if (ctx.visitedFiles.has(sourceFile.fileName)) return "";
 
 	ctx.visitedFiles.add(sourceFile.fileName);
 
-	if (sourceFile.isDeclarationFile)
-		return "";
+	if (sourceFile.isDeclarationFile) return "";
 
-	if (program.isSourceFileDefaultLibrary(sourceFile) || program.isSourceFileFromExternalLibrary(sourceFile))
+	if (
+		program.isSourceFileDefaultLibrary(sourceFile) ||
+		program.isSourceFileFromExternalLibrary(sourceFile)
+	)
 		return "";
 
 	const prevFile = ctx.currentFilePath;

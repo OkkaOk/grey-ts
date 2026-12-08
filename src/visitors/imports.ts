@@ -42,10 +42,9 @@ NodeHandler.register(ts.SyntaxKind.ImportDeclaration, (node: ts.ImportDeclaratio
 		// e.g. import * as lib from "module"
 		if (ts.isNamespaceImport(bindings)) {
 			ctx.namespaceImports[ctx.currentFilePath]?.add(bindings.name.text);
-		}
-		else {
+		} else {
 			// e.g. import { func, func as test } from "module"
-			bindings.elements.forEach(el => {
+			bindings.elements.forEach((el) => {
 				if (!el.propertyName || el.isTypeOnly) return;
 
 				ctx.namedImports[ctx.currentFilePath]![el.name.text] = el.propertyName.text;
