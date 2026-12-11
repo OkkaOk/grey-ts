@@ -34,7 +34,7 @@
 		"build": "bun run biome format --write && bun test --only-failures && bun run scripts/build.ts"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.3.14",
+		"@biomejs/biome": "2.6.10",
 		"@grey-ts/types": "latest",
 		"@types/bun": "latest"
 	},
