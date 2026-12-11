@@ -63,7 +63,7 @@ export function getOperatorToken(node: ts.Node) {
 }
 
 export function transformString(value: string): string {
-	value = value.replaceAll('"', '""').replaceAll("\n", ` \\n`);
+	value = value.replaceAll('"', '""').replaceAll(String.fromCharCode(10), `\\n`);
 	return value;
 }
 
