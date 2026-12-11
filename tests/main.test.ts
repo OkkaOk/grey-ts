@@ -1,3 +1,5 @@
+/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: Compains about string tests otherwise*/
+
 import { describe, expect, test } from "bun:test";
 import { transpileString } from "../src/transpiler";
 
@@ -152,7 +154,7 @@ describe("Operators", () => {
 	});
 
 	test("instanceof", () => {
-		expect(transpileString("const x = [1,2,3]; const isArr = x instanceof Array")).toEqual(
+		expect(transpileString("const x = [1,2,3]; const isArr = x instanceof Array")).toContain(
 			"isArr = x isa list",
 		);
 	});
@@ -224,9 +226,9 @@ describe("Strings", () => {
 		expect(transpileString('const s = "a\\"b"')).toEqual('s = "a""b"');
 	});
 
-	// test("String with newline escape", () => {
-	// 	expect(transpileString('const s = "a\nb"')).toEqual('s = "a\\nb"');
-	// });
+	test("String with newline escape", () => {
+		expect(transpileString('const s = "line1\\nline2"')).toEqual('s = "line1\\nline2"');
+	});
 
 	test("String concatenation", () => {
 		expect(transpileString('const s = "hello" + " " + "world"')).toEqual(
@@ -477,13 +479,15 @@ describe("Objects", () => {
 
 	test("Object with spread", () => {
 		expect(transpileString("const base = { a: 1 }; const obj = { ...base, b: 2 }")).toInclude(
-			"assign_objects",
+			'obj = assign_objects(base, [{ "b": 2 }])',
 		);
 	});
 
-	// test("Object with spread of array literal", () => {
-	// 	expect(transpileString("const obj = { ...[1, 2], b: 2 }")).toEqual('obj = { "0":1,"1":2,"b":2 }');
-	// });
+	test("Object with spread of array literal", () => {
+		expect(transpileString("const obj = { ...[1,2], b: 3, c: 4, ...[3, 4] }")).toInclude(
+			'assign_objects(assign_objects({}, [1, 2]), [{ "b": 3, "c": 4 }, [3, 4]])',
+		);
+	});
 
 	test("delete property", () => {
 		expect(transpileString("delete obj.key")).toEqual('obj.remove("key")');

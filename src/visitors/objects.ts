@@ -175,6 +175,12 @@ function handleObjectLiteralExpression(
 	}
 
 	let output = outObjects[0]!;
+
+	// Needs to modified so that array spreads work properly inside the object
+	if (output.startsWith("[")) {
+		output = callUtilFunction("assign_objects", "{}", output);
+	}
+
 	if (outObjects.length > 1) {
 		output = callUtilFunction("assign_objects", output, `[${outObjects.slice(1).join(", ")}]`);
 	}
