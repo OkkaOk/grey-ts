@@ -254,6 +254,19 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 
 	switch (operatorToken) {
 		case "instanceof":
+			// TODO: A better system to handle these
+			if (right === "Array") {
+				right = "list";
+			} else if (right === "Function") {
+				right = "funcref";
+			} else if (right === "Number" || right === "Boolean") {
+				right = "number";
+			} else if (right === "String") {
+				right = "string";
+			} else if (right === "Object") {
+				return `${left} isa list or ${left} isa map`;
+			}
+
 			return `${left} isa ${right}`;
 		case "??":
 			return callUtilFunction("nullish_coalescing_op", left, right);
