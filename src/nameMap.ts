@@ -106,6 +106,7 @@ export const apiNameMap: Record<string, string> = {
 	// Metaxploit
 	"GreyHack.Metaxploit.netUse": "net_use",
 	"GreyHack.Metaxploit.rshellClient": "rshell_client",
+	"GreyHack.Metaxploit.rshellRemove": "rshell_remove",
 	"GreyHack.Metaxploit.rshellServer": "rshell_server",
 	"GreyHack.Metaxploit.scanAddress": "scan_address",
 	// NetSession
@@ -132,6 +133,7 @@ export const apiNameMap: Record<string, string> = {
 	"GreyHack.Router.portInfo": "port_info",
 	"GreyHack.Router.publicIp": "public_ip",
 	"GreyHack.Router.usedPorts": "used_ports",
+	"GreyHack.Router.netSpeed": "net_speed",
 	// Service
 	"GreyHack.Service.installService": "install_service",
 	"GreyHack.Service.startService": "start_service",
@@ -167,6 +169,8 @@ export const apiNameMap: Record<string, string> = {
 	"GreyHack.Wallet.resetPassword": "reset_password",
 	"GreyHack.Wallet.sellCoin": "sell_coin",
 	"GreyHack.Wallet.showNodes": "show_nodes",
+	// MetaMail
+	"GreyHack.MetaMail.deleteAll": "delete_all",
 	// String
 	"String.isMatch": "is_match",
 	"String.toInt": "to_int",
