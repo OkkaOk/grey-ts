@@ -15,7 +15,43 @@ NodeHandler.register<ts.ArrayBindingPattern>(ts.SyntaxKind.ArrayBindingPattern, 
 		const name = NodeHandler.handle(element);
 		if (!name || name === "null") continue;
 
+		if (element.dotDotDotToken) {
+			ctx.bindingElements[name] = `${paramName}[${i}:]`;
+			continue;
+		}
+
 		ctx.bindingElements[name] = `${paramName}[${i}]`;
+	}
+
+	return paramName;
+});
+
+NodeHandler.register<ts.ObjectBindingPattern>(ts.SyntaxKind.ObjectBindingPattern, (node, ctx) => {
+	if (!ts.isParameter(node.parent))
+		throw `This kind of ObjectBindingPattern is not yet supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
+
+	const index = Object.entries(ctx.bindingElements).length;
+	const paramName = `obj${index || ""}`;
+
+	for (let i = 0; i < node.elements.length; i++) {
+		const element = node.elements[i]!;
+		if (ts.isOmittedExpression(element)) continue;
+
+		const name = NodeHandler.handle(element);
+		if (!name || name === "null") continue;
+
+		if (element.propertyName) {
+			const propertyName = NodeHandler.handle(element.propertyName);
+			ctx.bindingElements[name] = `${paramName}.${propertyName}`;
+			continue;
+		}
+
+		if (element.dotDotDotToken) {
+			ctx.bindingElements[name] = `${paramName}`;
+			continue;
+		}
+
+		ctx.bindingElements[name] = `${paramName}.${name}`;
 	}
 
 	return paramName;

@@ -494,6 +494,20 @@ describe("Objects", () => {
 	});
 });
 
+describe("Binding patterns", () => {
+	test("ArrayBindingPattern as parameter", () => {
+		expect(
+			transpileString("function process([first, second, ...rest]: [string, number, number, number]) { console.log(first, second, rest); }")
+		).toInclude("arr[0], arr[1], arr[2:]");
+	});
+
+	test("ObjectBindingPattern as parameter", () => {
+		expect(
+			transpileString("function process({ age: realAge, address, name }: { age: number, address: string, name: string }) { console.log(realAge, address, name); }")
+		).toInclude("obj.age, obj.address, obj.name");
+	});
+});
+
 describe("Type conversions", () => {
 	test("String()", () => {
 		expect(transpileString("const s = String(42)")).toEqual("s = str(42)");
