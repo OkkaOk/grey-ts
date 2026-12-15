@@ -75,6 +75,7 @@ export const apiNameMap: Record<string, string> = {
 	// General
 	"GreyHack.activeUser": "active_user",
 	"GreyHack.commandInfo": "command_info",
+	"GreyHack.createWindow": "create_window",
 	"GreyHack.currentDate": "current_date",
 	"GreyHack.currentPath": "current_path",
 	"GreyHack.formatColumns": "format_columns",
@@ -184,6 +185,28 @@ export const apiNameMap: Record<string, string> = {
 	"Array.length": "len",
 	"Array.shift": "pull",
 	"Array.push": "push_many",
+	// Window
+	"GreyHack.Window.pollEvent": "poll_event",
+	"GreyHack.Window.waitEvent": "wait_event",
+	// WindowBase (Window + Container)
+	"GreyHack.WindowBase.addButton": "add_button",
+	"GreyHack.WindowBase.addCheckbox": "add_checkbox",
+	"GreyHack.WindowBase.addColumn": "add_column",
+	"GreyHack.WindowBase.addDropdown": "add_dropdown",
+	"GreyHack.WindowBase.addInput": "add_input",
+	"GreyHack.WindowBase.addLabel": "add_label",
+	"GreyHack.WindowBase.addList": "add_list",
+	"GreyHack.WindowBase.addProgress": "add_progress",
+	"GreyHack.WindowBase.addRow": "add_row",
+	"GreyHack.WindowBase.addTextArea": "add_textarea",
+	// Widget
+	"GreyHack.ValueWidget.getValue": "get_value",
+	"GreyHack.ValueWidget.setValue": "set_value",
+	"GreyHack.ColorableWidget.setColor": "set_color",
+	"GreyHack.ToggleableWidget.setEnabled": "set_enabled",
+	"GreyHack.ItemWidget.setItems": "set_items",
+	"GreyHack.TextWidget.setText": "set_text",
+	"GreyHack.HideableWidget.setVisible": "set_visible",
 };
 
 export const propertyAccessReplacements: Record<string, string> = {
