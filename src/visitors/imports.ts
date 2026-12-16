@@ -1,13 +1,13 @@
 import path from "node:path";
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import { program, type TranspileContext } from "../transpiler";
+import type { TranspileContext } from "../transpiler";
 
 function importFile(filePath: string, ctx: TranspileContext): string {
 	let srcPath = path.resolve(ctx.currentFolder, filePath);
 	if (!path.extname(srcPath)) srcPath += ".ts";
 
-	const source = program.getSourceFile(srcPath);
+	const source = ctx.program.getSourceFile(srcPath);
 	if (!source) {
 		console.error(`Failed to find source ${srcPath}`);
 		return "";
@@ -47,6 +47,7 @@ NodeHandler.register(ts.SyntaxKind.ImportDeclaration, (node: ts.ImportDeclaratio
 			bindings.elements.forEach((el) => {
 				if (!el.propertyName || el.isTypeOnly) return;
 
+				console.log(el.propertyName.text, el.name.text, ctx.currentFilePath);
 				ctx.namedImports[ctx.currentFilePath]![el.name.text] = el.propertyName.text;
 			});
 		}

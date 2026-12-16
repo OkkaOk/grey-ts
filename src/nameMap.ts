@@ -209,6 +209,14 @@ export const apiNameMap: Record<string, string> = {
 	"GreyHack.HideableWidget.setVisible": "set_visible",
 };
 
+/** Every short name that apiNameMap could replace (last FQN segment). */
+export const apiCandidateNames: ReadonlySet<string> = new Set(
+	Object.keys(apiNameMap).map((fqn) => {
+		const dot = fqn.lastIndexOf(".");
+		return dot === -1 ? fqn : fqn.slice(dot + 1);
+	}),
+);
+
 export const propertyAccessReplacements: Record<string, string> = {
 	"String.prototype": "string",
 	"Number.prototype": "number",

@@ -489,8 +489,12 @@ describe("Objects", () => {
 		);
 	});
 
-	test("delete property", () => {
+	test("delete PropertyAccess", () => {
 		expect(transpileString("delete obj.key")).toEqual('obj.remove("key")');
+	});
+
+	test("delete ElementAccess", () => {
+		expect(transpileString('delete obj["key"]')).toEqual('obj.remove("key")');
 	});
 });
 
@@ -665,6 +669,10 @@ describe("Type conversions", () => {
 
 	test("Array.shift property access", () => {
 		expect(transpileString("const first = [1,2,3].shift()")).toInclude("pull");
+	});
+
+	test("String prototype modification", () => {
+		expect(transpileString("String.prototype.bold = function () { return `<b>${this}</b>`; };")).toInclude("string.bold");
 	});
 });
 

@@ -17,6 +17,7 @@ Options:
   -o, --out-dir <dir>     Output directory (default: <project root>/out)
   -n, --name <basename>   Override the output file basename
       --verbose           Print timing/diagnostics
+      --ast               Print the program's AST (Abstract Syntax Tree)
   -h, --help              Show this help
 
 Examples:
@@ -27,8 +28,6 @@ function usageError(message: string): never {
 	console.error(`${message}\n\n${USAGE}`);
 	process.exit(2);
 }
-
-let values: ReturnType<typeof parseArgs>["values"];
 try {
 	const parsed = parseArgs({
 		args: process.argv.slice(2),
@@ -38,10 +37,11 @@ try {
 			"out-dir": { type: "string", short: "o" },
 			name: { type: "string", short: "n" },
 			verbose: { type: "boolean" },
+			ast: { type: "boolean" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
-	values = parsed.values;
+	const values = parsed.values;
 	const positionals = parsed.positionals;
 
 	if (values.help) {
@@ -62,6 +62,7 @@ try {
 
 	const statements = transpileProgram(entryFile, {
 		verbose: !!values.verbose,
+		printAst: !!values.ast,
 	});
 
 	if (values.print) {

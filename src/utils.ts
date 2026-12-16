@@ -3,7 +3,8 @@ import path from "node:path";
 import ts from "typescript";
 import { apiNameMap, propertyAccessReplacements } from "./nameMap";
 import parseCode from "./parser";
-import { program, type TranspileContext, utilFunctions } from "./transpiler";
+import { utilFunctions } from "./shims";
+import type { TranspileContext } from "./transpiler";
 
 const knownOperators = new Set([
 	"=",
@@ -121,7 +122,7 @@ export function unRef(value: string): string {
 	return value;
 }
 
-export function getSourceFiles(absPath: string): ts.SourceFile[] {
+export function getSourceFiles(absPath: string, ctx: TranspileContext): ts.SourceFile[] {
 	if (!fs.existsSync(absPath)) throw new Error(`File ${absPath} doesn't exist`);
 
 	const output: ts.SourceFile[] = [];
@@ -140,7 +141,7 @@ export function getSourceFiles(absPath: string): ts.SourceFile[] {
 
 		if (path.extname(file) !== ".ts") continue;
 
-		const existing = program.getSourceFile(file);
+		const existing = ctx.program.getSourceFile(file);
 		if (existing) {
 			output.push(existing);
 			continue;
@@ -221,7 +222,7 @@ export function printNodeAST(node: ts.Node, output: string[] = [], depth = 0, is
 	output.push(`${"| ".repeat(depth)}${ts.SyntaxKind[node.kind]} (${node.kind}) ${name}`);
 	node.forEachChild((child) => printNodeAST(child, output, depth + 1, false));
 
-	if (isRoot) console.debug(output.join("\n"));
+	if (isRoot) console.log(output.join("\n"));
 }
 
 export const assignmentOperators = new Set<string>([
@@ -279,4 +280,25 @@ export function stopNodeTimer(name: string, ctx: TranspileContext) {
 
 	const totalTime = ctx.nodeTimings.get(name) ?? 0;
 	ctx.nodeTimings.set(name, totalTime + performance.now() - startTime);
+}
+
+export function createAnonFunction(body: string, params: string[], ctx: TranspileContext, insertToUtils = true) {
+	// Makes sure that there are at least 3 parameters
+	// Don't really remember why we need it like this other than if you call
+	// a function in greyscript and you have too many parameters, it throws/chrashes.
+	const defaultParams = new Array(3).fill(0).map((_, i) => `param${i}`);
+
+	const nextName = `func_${ctx.anonFunctionsCreated}`; // A unique name
+	const paramString = Object.assign(defaultParams, params).join(", ");
+
+	const result = [
+		`${nextName} = function(${paramString})`,
+		...(body ? [body] : []),
+		`end function`,
+	].join("\n");
+
+	ctx.anonFunctionsCreated++;
+	if (insertToUtils) ctx.utilitiesToInsert.set(nextName, result);
+
+	return { name: nextName, str: result };
 }

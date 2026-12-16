@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import { createAnonFunction, type TranspileContext } from "../transpiler";
+import type { TranspileContext } from "../transpiler";
+import { createAnonFunction } from "../utils";
 
 interface PartialFunctionNode {
 	parent: ts.Node;

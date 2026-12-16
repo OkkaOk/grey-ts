@@ -8,8 +8,9 @@ import {
 	callUtilFunction,
 	getOperatorToken,
 	nodeIsFunctionReference,
-	replaceIdentifier,
-	transformString,
+	startNodeTimer,
+	stopNodeTimer,
+	transformString
 } from "../utils";
 
 /** Check if the last parameter is a rest parameter */
@@ -23,12 +24,14 @@ function hasRestParam(params: readonly ts.Symbol[]): boolean {
 	);
 }
 
+// In GreyScript, there are no rest parameters, so we have to collect them into an array
+// Could probably be a lot cleaner though
 function handleCallArgs(
 	callNode: ts.CallExpression | ts.NewExpression,
 	ctx: TranspileContext,
 ): string[] {
 	const args = callNode.arguments;
-	if (!args) return [];
+	if (!args?.length) return [];
 
 	type RestItem = { text: string; fromSpread: boolean; };
 
@@ -36,9 +39,9 @@ function handleCallArgs(
 	const restItems: RestItem[] = [];
 	const restArrays: string[] = [];
 
-	const params = ctx.checkerCaches.getResolvedSignature(callNode)?.parameters || [];
-	const hasRestParameter = hasRestParam(params);
-	const nonRestParamCount = params.length - Number(hasRestParameter);
+	const declarationParams = ctx.checkerCaches.getResolvedSignature(callNode)?.parameters || [];
+	const hasRestParameter = hasRestParam(declarationParams);
+	const nonRestParamCount = declarationParams.length - Number(hasRestParameter);
 
 	let remainingRequired = nonRestParamCount;
 
@@ -127,7 +130,7 @@ function handleCallArgs(
 		result.push(restArrays.join(" + "));
 	}
 
-	if (hasRestParameter && result.length === params.length - 1) {
+	if (hasRestParameter && result.length === declarationParams.length - 1) {
 		result.push("[]");
 	}
 
@@ -135,7 +138,9 @@ function handleCallArgs(
 }
 
 NodeHandler.register(ts.SyntaxKind.CallExpression, (node: ts.CallExpression, ctx) => {
+	startNodeTimer("CallExpression.handleCallArgs", ctx);
 	const args = handleCallArgs(node, ctx);
+	stopNodeTimer("CallExpression.handleCallArgs", ctx);
 
 	const name = NodeHandler.handle(node.expression);
 	const type = ctx.checkerCaches.getType(node.expression);
@@ -461,13 +466,12 @@ NodeHandler.register(ts.SyntaxKind.AsExpression, (node: ts.AsExpression) => {
 	return NodeHandler.handle(node.expression);
 });
 
-NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression, ctx) => {
+NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression) => {
 	if (ts.isPropertyAccessExpression(node.expression)) {
 		const pnode = node.expression;
 		const left = NodeHandler.handle(pnode.expression);
+		const right = NodeHandler.handle(pnode.name);
 
-		const leftType = ctx.checkerCaches.getType(pnode.expression);
-		const right = replaceIdentifier(NodeHandler.handle(pnode.name), leftType, ctx, pnode.name.text);
 		return `${left}.remove("${right}")`;
 	}
 
@@ -475,14 +479,7 @@ NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression,
 		const pnode = node.expression;
 		const left = NodeHandler.handle(pnode.expression);
 
-		let right: string;
-		if (ts.isStringLiteral(pnode.argumentExpression)) {
-			const leftType = ctx.checkerCaches.getType(pnode.expression);
-			right = `"${replaceIdentifier(pnode.argumentExpression.text, leftType, ctx, pnode.argumentExpression.text)}"`;
-		} else {
-			right = NodeHandler.handle(pnode.argumentExpression);
-		}
-
+		const right = NodeHandler.handle(pnode.argumentExpression);
 		return `${left}.remove(${right})`;
 	}
 

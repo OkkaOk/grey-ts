@@ -5,9 +5,8 @@ import {
 	asRef,
 	callUtilFunction,
 	nodeIsFunctionReference,
-	replaceIdentifier,
 	replacePropertyAccess,
-	valueIsBeingAssignedToNode,
+	valueIsBeingAssignedToNode
 } from "../utils";
 
 function shouldGetSafely(
@@ -49,10 +48,7 @@ NodeHandler.register(
 	ts.SyntaxKind.PropertyAccessExpression,
 	(node: ts.PropertyAccessExpression, ctx) => {
 		const left = NodeHandler.handle(node.expression);
-
-		let right = NodeHandler.handle(node.name);
-		right = replaceIdentifier(right, ctx.checkerCaches.getType(node.expression), ctx, right);
-		// right = unRef(right);
+		const right = NodeHandler.handle(node.name);
 
 		// We've imported something like this: import * as lib from "mylib"
 		// Next when we use lib.func() we omit the lib. so it becomes func()
@@ -79,21 +75,14 @@ NodeHandler.register(
 	ts.SyntaxKind.ElementAccessExpression,
 	(node: ts.ElementAccessExpression, ctx) => {
 		const left = NodeHandler.handle(node.expression);
-		let right: string;
-
-		if (ts.isStringLiteral(node.argumentExpression)) {
-			const leftType = ctx.checkerCaches.getType(node.expression);
-			right = `"${replaceIdentifier(node.argumentExpression.text, leftType, ctx, node.argumentExpression.text)}"`;
-		} else {
-			right = NodeHandler.handle(node.argumentExpression);
-		}
+		const right = NodeHandler.handle(node.argumentExpression);
 
 		if (shouldGetSafely(node, ctx)) {
 			return callUtilFunction("get_property", ctx, left, `${right}`);
 		}
 
-		// Something like fn["toString"]
 		if (nodeIsFunctionReference(node.expression, ctx)) {
+			// Something like fn["toString"]
 			if (ts.isStringLiteral(node.argumentExpression)) {
 				return `(@${left}).${right.slice(1, -1)}`;
 			} else {

@@ -1,41 +1,24 @@
 import ts from "typescript";
-import { apiNameMap } from "../nameMap";
+import { apiCandidateNames } from "../nameMap";
 import { NodeHandler } from "../nodeHandler";
-import { globalObjects, type TranspileContext } from "../transpiler";
-import { asRef, nodeIsFunctionReference, replaceIdentifier, startNodeTimer, stopNodeTimer, transformString } from "../utils";
-
-export function replaceIdentifierBySymbol(
-	text: string,
-	symbol: ts.Symbol | undefined,
-	ctx: TranspileContext,
-): string | undefined {
-	if (!symbol) return undefined;
-	const fqn = ctx.checkerCaches.fqn(symbol);
-	const replacement = apiNameMap[fqn];
-	if (!replacement) return undefined;
-	// Same trailing-segment guard as replaceIdentifier (prevents "@user_input = @user_input" style bugs):
-	const dotIndex = fqn.lastIndexOf(".");
-	const strToReplace = dotIndex !== -1 ? fqn.slice(dotIndex + 1) : fqn;
-	if (strToReplace !== text) return undefined;
-	return replacement;
-}
+import { globalObjects } from "../shims";
+import { asRef, nodeIsFunctionReference, replaceIdentifier, transformString } from "../utils";
 
 NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 	let name = node.text;
 	if (name === "undefined") return "null"; // No undefined in greyscript
 
-	// This seems to take the bulk of the time
-	startNodeTimer("IdentifierGetTypeCall", ctx);
-	const type = ctx.checkerCaches.getType(node);
-	stopNodeTimer("IdentifierGetTypeCall", ctx);
+	if (ts.isPropertyAccessExpression(node.parent) && node === node.parent.name) {
+		name = replaceIdentifier(name, ctx.checkerCaches.getType(node.parent.expression), ctx, name);
+	} else if (apiCandidateNames.has(name) || ts.isPropertyAccessExpression(node.parent) && node === node.parent.expression) {
+		const type = ctx.checkerCaches.getType(node);
 
-	startNodeTimer("replaceIdentifier", ctx);
-	name = replaceIdentifier(node.text, type, ctx);
-	stopNodeTimer("replaceIdentifier", ctx);
-
-	const symbolFullName = type.symbol ? ctx.checkerCaches.fqn(type.symbol) : "";
-	if (globalObjects[symbolFullName]) {
-		ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
+		name = replaceIdentifier(node.text, type, ctx);
+		const symbolFullName = type.symbol ? ctx.checkerCaches.fqn(type.symbol) : "";
+		// console.log(name, symbolFullName);
+		if (globalObjects[symbolFullName]) {
+			ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
+		}
 	}
 
 	if (
@@ -78,11 +61,15 @@ NodeHandler.register(ts.SyntaxKind.Parameter, (node: ts.ParameterDeclaration, ct
 	return `${name} = ${initializer}`;
 });
 
+NodeHandler.register(ts.SyntaxKind.StringLiteral, (node: ts.StringLiteral, ctx) => {
+	if (ts.isElementAccessExpression(node.parent) && node === node.parent.argumentExpression) {
+		const leftType = ctx.checkerCaches.getType(node.parent.expression);
+		return `"${replaceIdentifier(node.text, leftType, ctx, node.text)}"`;
+	}
+	return `"${transformString(node.text)}"`;
+});
+
 NodeHandler.register(ts.SyntaxKind.NumericLiteral, (node: ts.NumericLiteral) => node.text);
-NodeHandler.register(
-	ts.SyntaxKind.StringLiteral,
-	(node: ts.StringLiteral) => `"${transformString(node.text)}"`,
-);
 NodeHandler.register(ts.SyntaxKind.NullKeyword, () => "null");
 NodeHandler.register(ts.SyntaxKind.UndefinedKeyword, () => "null");
 NodeHandler.register(ts.SyntaxKind.FalseKeyword, () => "0");

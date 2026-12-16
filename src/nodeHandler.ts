@@ -1,8 +1,8 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: <> */
 import * as path from "node:path";
 import ts from "typescript";
-import { program, type TranspileContext } from "./transpiler";
-import { startNodeTimer, stopNodeTimer } from "./utils";
+import type { TranspileContext } from "./transpiler";
+import { printNodeAST, startNodeTimer, stopNodeTimer } from "./utils";
 
 type HandlerType<T extends ts.Node> = (
 	node: T,
@@ -35,7 +35,7 @@ export class NodeHandler {
 		try {
 			const result = handler(node, this.transpileContext);
 
-			if (this.transpileContext.options.verbose && node.getChildCount() === 0) {
+			if (this.transpileContext.options.verbose /*&& node.getChildCount() === 0*/) {
 				stopNodeTimer(ts.SyntaxKind[node.kind], this.transpileContext);
 			}
 
@@ -51,6 +51,10 @@ export class NodeHandler {
 		}
 	}
 
+	// Sometimes a child node wants this ancestor node to output extra stuff
+	// Like anonymous functions need to be defined in GreyScript and we need to inject the definition
+	// inside the current scope.
+	// TODO: Not a very clean solution. Change.
 	static addExtraOutput(node: ts.Node, before: string | null, after: string | null) {
 		let extra = this.transpileContext.extraOutput.get(node);
 		if (!extra) {
@@ -86,14 +90,16 @@ NodeHandler.register<ts.SourceFile>(ts.SyntaxKind.SourceFile, (sourceFile, ctx) 
 	if (sourceFile.isDeclarationFile) return "";
 
 	if (
-		program.isSourceFileDefaultLibrary(sourceFile) ||
-		program.isSourceFileFromExternalLibrary(sourceFile)
+		ctx.program.isSourceFileDefaultLibrary(sourceFile) ||
+		ctx.program.isSourceFileFromExternalLibrary(sourceFile)
 	)
 		return "";
 
 	const prevFile = ctx.currentFilePath;
 
-	// printNodeAST(sourceFile);
+	if (ctx.options.printAst) {
+		printNodeAST(sourceFile);
+	}
 
 	ctx.currentFilePath = sourceFile.fileName;
 	ctx.currentFolder = path.dirname(sourceFile.fileName);

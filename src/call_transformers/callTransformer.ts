@@ -1,7 +1,8 @@
 import path from "node:path";
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import { extensionFunctions, type TranspileContext } from "../transpiler";
+import { extensionFunctions } from "../shims";
+import type { TranspileContext } from "../transpiler";
 import { callUtilFunction, getSourceFiles } from "../utils";
 
 type CallHandlerType = (
@@ -77,7 +78,7 @@ CallTransformer.register("GreyHack.include", (_name, _args, node, ctx) => {
 	if (!ts.isStringLiteralLike(fileArg)) throw "You can't include variables";
 
 	const absPath = path.resolve(ctx.currentFolder, fileArg.text);
-	const sources = getSourceFiles(absPath);
+	const sources = getSourceFiles(absPath, ctx);
 
 	for (const source of sources) {
 		NodeHandler.handle(source);
