@@ -206,4 +206,15 @@ NodeHandler.register<ts.LabeledStatement>(ts.SyntaxKind.LabeledStatement, (node)
 	return `${NodeHandler.handle(node.label)}Broke = 0\n${NodeHandler.handle(node.statement)}`;
 });
 
-// TODO: switch statement, maybe trycatch and throw somehow
+// TODO: Try to figure out these 3 sometime
+NodeHandler.register<ts.TryStatement>(ts.SyntaxKind.TryStatement, () => {
+	throw "Try/Catch statements are currently not supported";
+});
+
+NodeHandler.register<ts.ThrowStatement>(ts.SyntaxKind.ThrowStatement, () => {
+	throw "Throw statements are currently not supported";
+});
+
+NodeHandler.register<ts.SwitchStatement>(ts.SyntaxKind.SwitchStatement, () => {
+	throw "Switch statements are currently not supported";
+});

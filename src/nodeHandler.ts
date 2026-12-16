@@ -68,7 +68,7 @@ export class NodeHandler {
 
 	private static printLineAndCol(node: ts.Node) {
 		const source = node.getSourceFile();
-		const lineAndChar = source.getLineAndCharacterOfPosition(node.pos);
+		const lineAndChar = source.getLineAndCharacterOfPosition(node.getStart(source, true));
 		console.error(
 			`At ${source.fileName}: line ${lineAndChar.line + 1}, col ${lineAndChar.character + 1}`,
 		);
