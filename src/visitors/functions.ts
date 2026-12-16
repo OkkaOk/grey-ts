@@ -11,7 +11,7 @@ interface PartialFunctionNode {
 export function handleFunctionBodyAndParams(
 	node: PartialFunctionNode,
 	ctx: TranspileContext,
-): { params: string[]; body: string; functionOutput: string } {
+): { params: string[]; body: string; functionOutput: string; } {
 	const oldBindingElements = Object.keys(ctx.bindingElements);
 	const params = node.parameters.map((param) => NodeHandler.handle(param));
 	const newBindingElements = Object.keys(ctx.bindingElements).filter(
@@ -89,10 +89,10 @@ NodeHandler.register(ts.SyntaxKind.ArrowFunction, (node: ts.ArrowFunction, ctx) 
 		// Shouldn't ever happen because in the case where there wasn't a block ancestor, it should be sourceFile then.
 		// But if for some reason it does happen, the function gets put at the top of the output file
 		if (!mainNode) {
-			return `@${createAnonFunction(func.body, func.params).name}`;
+			return `@${createAnonFunction(func.body, func.params, ctx).name}`;
 		}
 
-		const anon = createAnonFunction(func.body, func.params, false);
+		const anon = createAnonFunction(func.body, func.params, ctx, false);
 		NodeHandler.addExtraOutput(mainNode, anon.str, null);
 
 		return `@${anon.name}`;

@@ -2,6 +2,7 @@
 import * as path from "node:path";
 import ts from "typescript";
 import { program, type TranspileContext } from "./transpiler";
+import { startNodeTimer, stopNodeTimer } from "./utils";
 
 type HandlerType<T extends ts.Node> = (
 	node: T,
@@ -19,18 +20,24 @@ export class NodeHandler {
 	}
 
 	static handle(node: ts.Node): string {
+		startNodeTimer(ts.SyntaxKind[node.kind], this.transpileContext);
+
 		const handler = this.handlers.get(node.kind);
 		if (!handler) {
-			console.log(
+			console.error(
 				`Unsupported syntax ${ts.SyntaxKind[node.kind]} (kind ${node.kind}) was not transpiled: ${node.getText()}`,
 			);
 			this.printLineAndCol(node);
 			return ts.isBlock(node.parent) || ts.isSourceFile(node.parent) ? "" : "null";
 		}
 
-		// console.log(ts.SyntaxKind[node.kind], node.kind, node.getText());
+		// console.debug(ts.SyntaxKind[node.kind], node.kind, node.getText());
 		try {
 			const result = handler(node, this.transpileContext);
+
+			if (this.transpileContext.options.verbose && node.getChildCount() === 0) {
+				stopNodeTimer(ts.SyntaxKind[node.kind], this.transpileContext);
+			}
 
 			const extra = this.transpileContext.extraOutput.get(node);
 			if (!extra) return result;
@@ -58,12 +65,13 @@ export class NodeHandler {
 	private static printLineAndCol(node: ts.Node) {
 		const source = node.getSourceFile();
 		const lineAndChar = source.getLineAndCharacterOfPosition(node.pos);
-		console.log(
+		console.error(
 			`At ${source.fileName}: line ${lineAndChar.line + 1}, col ${lineAndChar.character + 1}`,
 		);
 	}
 }
 
+// These should output nothing to GreyScript
 NodeHandler.register(ts.SyntaxKind.TypeAliasDeclaration, () => "");
 NodeHandler.register(ts.SyntaxKind.InterfaceDeclaration, () => "");
 NodeHandler.register(ts.SyntaxKind.ModuleDeclaration, () => "");

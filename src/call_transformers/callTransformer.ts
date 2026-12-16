@@ -1,12 +1,7 @@
 import path from "node:path";
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import {
-	checker,
-	extensionFunctions,
-	type TranspileContext,
-	utilitiesToInsert,
-} from "../transpiler";
+import { extensionFunctions, type TranspileContext } from "../transpiler";
 import { callUtilFunction, getSourceFiles } from "../utils";
 
 type CallHandlerType = (
@@ -43,18 +38,18 @@ export class CallTransformer {
 			}
 			return result;
 		} else if (type.symbol) {
-			symbolFullName = checker.getFullyQualifiedName(type.symbol);
+			symbolFullName = ctx.checkerCaches.fqn(type.symbol);
 		}
 
 		// Without this some functions would have "__type" as symbolFullName
 		// And with only this it would omit the "GreyHack." from symbolFullName
 		if (!symbolFullName || symbolFullName.startsWith("__")) {
-			const symbol = checker.getSymbolAtLocation(node.expression);
-			symbolFullName = symbol ? checker.getFullyQualifiedName(symbol) : "";
+			const symbol = ctx.checkerCaches.getSymbol(node.expression);
+			symbolFullName = symbol ? ctx.checkerCaches.fqn(symbol) : "";
 		}
 
 		if (symbolFullName in extensionFunctions) {
-			utilitiesToInsert.set(
+			ctx.utilitiesToInsert.set(
 				symbolFullName,
 				extensionFunctions[symbolFullName as keyof typeof extensionFunctions],
 			);
@@ -91,8 +86,8 @@ CallTransformer.register("GreyHack.include", (_name, _args, node, ctx) => {
 	return "";
 });
 
-CallTransformer.register("GreyHack.isType", (_name, args) => {
-	return callUtilFunction("is_type", args.join(", "));
+CallTransformer.register("GreyHack.isType", (_name, args, _node, ctx) => {
+	return callUtilFunction("is_type", ctx, args.join(", "));
 });
 
 CallTransformer.register("Boolean", (_name, args) => {

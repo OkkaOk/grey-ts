@@ -1,12 +1,15 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import { checker } from "../transpiler";
+import type { TranspileContext } from "../transpiler";
 import { asRef, nodeIsFunctionReference } from "../utils";
 
-function handleVariableDeclaration(node: ts.VariableDeclaration | ts.PropertyDeclaration): string {
+function handleVariableDeclaration(
+	node: ts.VariableDeclaration | ts.PropertyDeclaration,
+	ctx: TranspileContext,
+): string {
 	const left = NodeHandler.handle(node.name);
 	const initializerType = node.initializer
-		? checker.getTypeAtLocation(node.initializer)
+		? ctx.checkerCaches.getType(node.initializer)
 		: undefined;
 
 	if (
@@ -21,16 +24,19 @@ function handleVariableDeclaration(node: ts.VariableDeclaration | ts.PropertyDec
 	}
 
 	let right = node.initializer ? NodeHandler.handle(node.initializer) || "null" : "null";
-	if (right !== "null" && nodeIsFunctionReference(node.initializer!, initializerType)) {
+	if (right !== "null" && nodeIsFunctionReference(node.initializer!, ctx)) {
 		right = asRef(right);
 	}
 
 	return `${left} = ${right}`;
 }
 
-NodeHandler.register(ts.SyntaxKind.VariableDeclarationList, (node: ts.VariableDeclarationList) => {
-	return node.declarations.map((decl) => handleVariableDeclaration(decl)).join("\n");
-});
+NodeHandler.register(
+	ts.SyntaxKind.VariableDeclarationList,
+	(node: ts.VariableDeclarationList, ctx) => {
+		return node.declarations.map((decl) => handleVariableDeclaration(decl, ctx)).join("\n");
+	},
+);
 
 NodeHandler.register(ts.SyntaxKind.VariableStatement, (node: ts.VariableStatement) => {
 	if (node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.DeclareKeyword)) return "";
@@ -41,7 +47,7 @@ NodeHandler.register(ts.SyntaxKind.VariableStatement, (node: ts.VariableStatemen
 NodeHandler.register(ts.SyntaxKind.VariableDeclaration, handleVariableDeclaration);
 NodeHandler.register(ts.SyntaxKind.PropertyDeclaration, handleVariableDeclaration);
 
-NodeHandler.register<ts.EnumDeclaration>(ts.SyntaxKind.EnumDeclaration, (node) => {
+NodeHandler.register<ts.EnumDeclaration>(ts.SyntaxKind.EnumDeclaration, (node, ctx) => {
 	const members: string[] = [];
 
 	function addMember(name: string, initializer: string) {
@@ -61,7 +67,7 @@ NodeHandler.register<ts.EnumDeclaration>(ts.SyntaxKind.EnumDeclaration, (node) =
 			return;
 		}
 
-		const type = checker.getTypeAtLocation(member);
+		const type = ctx.checkerCaches.getType(member);
 		if ("value" in type) {
 			addMember(name, String(type.value));
 			return;

@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 
-NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
+NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement, ctx) => {
 	if (!node.condition || !node.initializer || !node.incrementor) {
 		throw "Can't transpile this type of for loop.";
 	}
@@ -11,24 +11,28 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
 	const incrementor = NodeHandler.handle(node.incrementor);
 	const statement = NodeHandler.handle(node.statement);
 
-	function hasContinue(n: ts.Node): boolean {
-		if (
-			n.getChildren().some((child) => {
-				if (ts.isContinueStatement(child)) return true;
-
-				return hasContinue(child);
-			})
-		) {
-			return true;
-		}
-		return false;
+	function hasOwnContinue(node: ts.Node): boolean {
+		let found = false;
+		const visit = (n: ts.Node) => {
+			if (found || n === node) return;
+			// Stop at boundaries where `continue` belongs to something else
+			if (ts.isFunctionLike(n)) return; // closures get their own semantics anyway
+			if (n !== node && ts.isIterationStatement(n, true)) return; // nested loop: its continue is its own
+			if (ts.isContinueStatement(n)) {
+				found = true;
+				return;
+			}
+			n.forEachChild(visit);
+		};
+		node.forEachChild(visit);
+		return found;
 	}
 
 	const labelIf = ts.isLabeledStatement(node.parent)
 		? `	if ${node.parent.label.text}Broke then break`
 		: "";
 
-	if (!hasContinue(node)) {
+	if (!hasOwnContinue(node)) {
 		return [
 			`${initializer}`,
 			`while ${condition}`,
@@ -39,7 +43,7 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement) => {
 		].join("\n");
 	}
 
-	const incrementedStateVarName = `state_${(Date.now() * Math.random()).toFixed(0).slice(0, 6)}`;
+	const incrementedStateVarName = `state_${ctx.stateCounter}`;
 
 	const output = [
 		`${incrementedStateVarName} = 1`,

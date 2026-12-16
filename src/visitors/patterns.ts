@@ -6,7 +6,7 @@ NodeHandler.register<ts.ArrayBindingPattern>(ts.SyntaxKind.ArrayBindingPattern, 
 		throw `This kind of ArrayBindingPattern is not yet supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
 
 	const index = Object.entries(ctx.bindingElements).length;
-	const paramName = `arr${index || ""}`;
+	const paramName = `_arr${index || ""}`;
 
 	for (let i = 0; i < node.elements.length; i++) {
 		const element = node.elements[i]!;
@@ -31,7 +31,7 @@ NodeHandler.register<ts.ObjectBindingPattern>(ts.SyntaxKind.ObjectBindingPattern
 		throw `This kind of ObjectBindingPattern is not yet supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
 
 	const index = Object.entries(ctx.bindingElements).length;
-	const paramName = `obj${index || ""}`;
+	const paramName = `_obj${index || ""}`;
 
 	for (let i = 0; i < node.elements.length; i++) {
 		const element = node.elements[i]!;
@@ -46,6 +46,9 @@ NodeHandler.register<ts.ObjectBindingPattern>(ts.SyntaxKind.ObjectBindingPattern
 			continue;
 		}
 
+		// In TS like this
+		// function process({ age, address, ...rest }) { ... }
+		// We make it call the rest object like obj.name instead of obj.rest.name, which doesn't exist.
 		if (element.dotDotDotToken) {
 			ctx.bindingElements[name] = `${paramName}`;
 			continue;

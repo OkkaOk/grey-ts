@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
-import { checker, type TranspileContext } from "../transpiler";
+import type { TranspileContext } from "../transpiler";
 import {
 	asRef,
 	callUtilFunction,
@@ -32,7 +32,7 @@ function shouldGetSafely(
 		return true;
 	}
 
-	const type = checker.getTypeAtLocation(node);
+	const type = ctx.checkerCaches.getType(node);
 	if (!type.isUnion()) return !!node.questionDotToken;
 
 	// Check if the node has a nullish type.
@@ -51,25 +51,25 @@ NodeHandler.register(
 		const left = NodeHandler.handle(node.expression);
 
 		let right = NodeHandler.handle(node.name);
-		right = replaceIdentifier(right, checker.getTypeAtLocation(node.expression), right);
+		right = replaceIdentifier(right, ctx.checkerCaches.getType(node.expression), ctx, right);
 		// right = unRef(right);
 
 		// We've imported something like this: import * as lib from "mylib"
 		// Next when we use lib.func() we omit the lib. so it becomes func()
 		if (ctx.namespaceImports[ctx.currentFilePath]?.has(left)) return right;
 
-		if (shouldGetSafely(node, ctx)) return callUtilFunction("get_property", left, `"${right}"`);
+		if (shouldGetSafely(node, ctx)) return callUtilFunction("get_property", ctx, left, `"${right}"`);
 
-		const nodeSymbol = checker.getSymbolAtLocation(node);
+		const nodeSymbol = ctx.checkerCaches.getSymbol(node);
 		const baseOutput = `${left}.${right}`;
-		let output = replacePropertyAccess(baseOutput, nodeSymbol);
+		let output = replacePropertyAccess(baseOutput, ctx, nodeSymbol);
 
 		// Something like fn.toString()
-		if (nodeIsFunctionReference(node.expression) && output === baseOutput) {
+		if (nodeIsFunctionReference(node.expression, ctx) && output === baseOutput) {
 			output = `(@${left}).${right}`;
 		}
 
-		if (nodeIsFunctionReference(node)) output = asRef(output);
+		if (nodeIsFunctionReference(node, ctx)) output = asRef(output);
 
 		return output;
 	},
@@ -82,18 +82,18 @@ NodeHandler.register(
 		let right: string;
 
 		if (ts.isStringLiteral(node.argumentExpression)) {
-			const leftType = checker.getTypeAtLocation(node.expression);
-			right = `"${replaceIdentifier(node.argumentExpression.text, leftType, node.argumentExpression.text)}"`;
+			const leftType = ctx.checkerCaches.getType(node.expression);
+			right = `"${replaceIdentifier(node.argumentExpression.text, leftType, ctx, node.argumentExpression.text)}"`;
 		} else {
 			right = NodeHandler.handle(node.argumentExpression);
 		}
 
 		if (shouldGetSafely(node, ctx)) {
-			return callUtilFunction("get_property", left, `${right}`);
+			return callUtilFunction("get_property", ctx, left, `${right}`);
 		}
 
 		// Something like fn["toString"]
-		if (nodeIsFunctionReference(node.expression)) {
+		if (nodeIsFunctionReference(node.expression, ctx)) {
 			if (ts.isStringLiteral(node.argumentExpression)) {
 				return `(@${left}).${right.slice(1, -1)}`;
 			} else {
@@ -178,11 +178,11 @@ function handleObjectLiteralExpression(
 
 	// Needs to modified so that array spreads work properly inside the object
 	if (output.startsWith("[")) {
-		output = callUtilFunction("assign_objects", "{}", output);
+		output = callUtilFunction("assign_objects", ctx, "{}", output);
 	}
 
 	if (outObjects.length > 1) {
-		output = callUtilFunction("assign_objects", output, `[${outObjects.slice(1).join(", ")}]`);
+		output = callUtilFunction("assign_objects", ctx, output, `[${outObjects.slice(1).join(", ")}]`);
 	}
 
 	if (funcs.length) {

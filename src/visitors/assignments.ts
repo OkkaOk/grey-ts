@@ -2,9 +2,9 @@ import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import { asRef, nodeIsFunctionReference } from "../utils";
 
-NodeHandler.register(ts.SyntaxKind.PropertyAssignment, (node: ts.PropertyAssignment) => {
+NodeHandler.register(ts.SyntaxKind.PropertyAssignment, (node: ts.PropertyAssignment, ctx) => {
 	let right = NodeHandler.handle(node.initializer);
-	if (nodeIsFunctionReference(node.initializer)) right = asRef(right);
+	if (nodeIsFunctionReference(node.initializer, ctx)) right = asRef(right);
 
 	if (
 		ts.isNumericLiteral(node.name) ||
@@ -18,9 +18,9 @@ NodeHandler.register(ts.SyntaxKind.PropertyAssignment, (node: ts.PropertyAssignm
 
 NodeHandler.register(
 	ts.SyntaxKind.ShorthandPropertyAssignment,
-	(node: ts.ShorthandPropertyAssignment) => {
+	(node: ts.ShorthandPropertyAssignment, ctx) => {
 		const name = NodeHandler.handle(node.name);
-		return `"${name}": ${nodeIsFunctionReference(node.name) ? asRef(name) : name}`;
+		return `"${name}": ${nodeIsFunctionReference(node.name, ctx) ? asRef(name) : name}`;
 	},
 );
 

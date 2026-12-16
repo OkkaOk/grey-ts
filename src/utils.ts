@@ -3,7 +3,7 @@ import path from "node:path";
 import ts from "typescript";
 import { apiNameMap, propertyAccessReplacements } from "./nameMap";
 import parseCode from "./parser";
-import { checker, program, utilFunctions, utilitiesToInsert } from "./transpiler";
+import { program, type TranspileContext, utilFunctions } from "./transpiler";
 
 const knownOperators = new Set([
 	"=",
@@ -67,28 +67,38 @@ export function transformString(value: string): string {
 	return value;
 }
 
-export function nodeIsFunctionReference(node: ts.Node, type?: ts.Type) {
-	// Not a reference
-	if (
-		ts.isCallOrNewExpression(node) ||
-		(ts.isCallOrNewExpression(node.parent) && node === node.parent.expression)
-	)
-		return false;
+export function nodeIsFunctionReference(node: ts.Node, ctx: TranspileContext) {
+	const cached = ctx.checkerCaches.isFunctionReference.get(node);
+	if (cached !== undefined) return cached;
 
-	// Declaring a function, not referencing
-	if (ts.isFunctionLike(node)) return false;
+	function isReference() {
+		// Not a reference
+		if (
+			ts.isCallOrNewExpression(node) ||
+			(ts.isCallOrNewExpression(node.parent) && node === node.parent.expression)
+		)
+			return false;
 
-	type ??= checker.getTypeAtLocation(node);
+		// Declaring a function, not referencing
+		if (ts.isFunctionLike(node)) return false;
 
-	// If it doesn't have any call signatures, it's not even a function
-	if (!type.getCallSignatures().length) return false;
+		const type = ctx.checkerCaches.getType(node);
 
-	// console.log(node.getText(), ts.SyntaxKind[node.kind]);
+		// If it doesn't have any call signatures, it's not even a function
+		if (!type.getCallSignatures().length) return false;
 
-	// if (!type.getConstructSignatures().length)
-	// 	return false;
+		// console.debug(node.getText(), ts.SyntaxKind[node.kind]);
 
-	return true;
+		// if (!type.getConstructSignatures().length)
+		// 	return false;
+
+		return true;
+	}
+
+	const result = isReference();
+
+	ctx.checkerCaches.isFunctionReference.set(node, result);
+	return result;
 }
 
 export function ancestorCount(node: ts.Node, counter: (node: ts.Node) => boolean) {
@@ -120,11 +130,15 @@ export function getSourceFiles(absPath: string): ts.SourceFile[] {
 
 	while (filePaths.length) {
 		const file = filePaths.shift()!;
+		if (path.basename(file) === "node_modules") continue;
+
 		const stat = fs.statSync(file);
 		if (stat.isDirectory()) {
 			filePaths.push(...fs.readdirSync(file).map((name) => path.join(file, name)));
 			continue;
 		}
+
+		if (path.extname(file) !== ".ts") continue;
 
 		const existing = program.getSourceFile(file);
 		if (existing) {
@@ -132,6 +146,8 @@ export function getSourceFiles(absPath: string): ts.SourceFile[] {
 			continue;
 		}
 
+		// TODO: Probably just error out because this could produce bad results if the file references another file
+		// which would cause the typechecker to not know about the types of those.
 		const source = parseCode(file, fs.readFileSync(file, { encoding: "utf-8" }));
 		output.push(source);
 	}
@@ -139,11 +155,16 @@ export function getSourceFiles(absPath: string): ts.SourceFile[] {
 	return output;
 }
 
-export function replaceIdentifier(original: string, type: ts.Type, propertyName?: string): string {
+export function replaceIdentifier(
+	original: string,
+	type: ts.Type,
+	ctx: TranspileContext,
+	propertyName?: string,
+): string {
 	if (type.isUnion()) {
 		let result = original;
 		for (const t of type.types) {
-			result = replaceIdentifier(original, t, propertyName);
+			result = replaceIdentifier(original, t, ctx, propertyName);
 			if (result !== original) return result;
 		}
 		return result;
@@ -152,27 +173,27 @@ export function replaceIdentifier(original: string, type: ts.Type, propertyName?
 	const symbol = propertyName ? type.getProperty(propertyName) : type.symbol;
 	if (!symbol) return original;
 
-	const symbolFullName = checker.getFullyQualifiedName(symbol);
+	const symbolFullName = ctx.checkerCaches.fqn(symbol);
 
 	const replaceValue: string | undefined = apiNameMap[symbolFullName];
-	// console.log(original, symbolFullName, replaceValue);
+	// console.debug(original, symbolFullName, replaceValue);
 	if (!replaceValue) return original;
 
 	// Without this for example this happens: "const oldUserInput = userInput" would turn into "@user_input = @user_input"
 	const dotIndex = symbolFullName.lastIndexOf(".");
-	const strToReplace = dotIndex !== null ? symbolFullName.slice(dotIndex + 1) : symbolFullName;
+	const strToReplace = dotIndex !== -1 ? symbolFullName.slice(dotIndex + 1) : symbolFullName;
 	if (strToReplace !== original) return original;
 
 	return replaceValue;
 }
 
-export function replacePropertyAccess(original: string, symbol?: ts.Symbol) {
+export function replacePropertyAccess(original: string, ctx: TranspileContext, symbol?: ts.Symbol) {
 	if (!symbol) return original;
 
-	const symbolFullName = checker.getFullyQualifiedName(symbol);
+	const symbolFullName = ctx.checkerCaches.fqn(symbol);
 
 	const replaceValue: string | undefined = propertyAccessReplacements[symbolFullName];
-	// console.log(original, symbolFullName, replaceValue);
+	// console.debug(original, symbolFullName, replaceValue);
 	if (!replaceValue || original !== symbolFullName) return original;
 
 	return replaceValue;
@@ -187,8 +208,8 @@ export function findProjectRoot(dir: string, fileToSearch = "package.json"): str
 	return dir;
 }
 
-export function callUtilFunction(functionName: keyof typeof utilFunctions, ...params: string[]) {
-	utilitiesToInsert.set(functionName, utilFunctions[functionName]);
+export function callUtilFunction(functionName: keyof typeof utilFunctions, ctx: TranspileContext, ...params: string[]) {
+	ctx.utilitiesToInsert.set(functionName, utilFunctions[functionName]);
 	return `${functionName}(${params.join(", ")})`;
 }
 
@@ -200,7 +221,7 @@ export function printNodeAST(node: ts.Node, output: string[] = [], depth = 0, is
 	output.push(`${"| ".repeat(depth)}${ts.SyntaxKind[node.kind]} (${node.kind}) ${name}`);
 	node.forEachChild((child) => printNodeAST(child, output, depth + 1, false));
 
-	if (isRoot) console.log(output.join("\n"));
+	if (isRoot) console.debug(output.join("\n"));
 }
 
 export const assignmentOperators = new Set<string>([
@@ -237,4 +258,25 @@ export function valueIsBeingAssignedToNode(node: ts.Node): boolean {
 	});
 
 	return !!assignAncestor;
+}
+
+export function startNodeTimer(name: string, ctx: TranspileContext) {
+	// Timings are printed on verbose only
+	if (!ctx.options.verbose) return;
+
+	ctx.nodeTimerTimeStamps.set(name, performance.now());
+}
+
+export function stopNodeTimer(name: string, ctx: TranspileContext) {
+	// Timings are printed on verbose only
+	if (!ctx.options.verbose) return;
+
+	const startTime = ctx.nodeTimerTimeStamps.get(name);
+	if (!startTime) {
+		console.error(`There is no start time for '${name}' timer`);
+		return;
+	}
+
+	const totalTime = ctx.nodeTimings.get(name) ?? 0;
+	ctx.nodeTimings.set(name, totalTime + performance.now() - startTime);
 }

@@ -497,14 +497,30 @@ describe("Objects", () => {
 describe("Binding patterns", () => {
 	test("ArrayBindingPattern as parameter", () => {
 		expect(
-			transpileString("function process([first, second, ...rest]: [string, number, number, number]) { console.log(first, second, rest); }")
-		).toInclude("arr[0], arr[1], arr[2:]");
+			transpileString(
+				"function process([first, second, ...rest]: [string, number, number, number]) { console.log(first, second, rest); }",
+			),
+		).toInclude("_arr[0], _arr[1], _arr[2:]");
+	});
+
+	test("Array destructuring in parameters", () => {
+		expect(transpileString("function test([a, b]) { return a + b }")).toInclude(
+			"function(_arr)\n\treturn _arr[0] + _arr[1]",
+		);
+	});
+
+	test("Array destructuring with omitted element", () => {
+		expect(transpileString("function test([a, , c]) { return a + c }")).toInclude(
+			"function(_arr)\n\treturn _arr[0] + _arr[2]",
+		);
 	});
 
 	test("ObjectBindingPattern as parameter", () => {
 		expect(
-			transpileString("function process({ age: realAge, address, name }: { age: number, address: string, name: string }) { console.log(realAge, address, name); }")
-		).toInclude("obj.age, obj.address, obj.name");
+			transpileString(
+				"function process({ age: realAge, address, name }: { age: number, address: string, name: string }) { console.log(realAge, address, name); }",
+			),
+		).toInclude("_obj.age, _obj.address, _obj.name");
 	});
 });
 
@@ -668,20 +684,6 @@ describe("Enums", () => {
 	test("String enum", () => {
 		expect(transpileString('enum Direction { Up = "up", Down = "down" }')).toEqual(
 			'Direction = { "Up": "up", "Down": "down" }',
-		);
-	});
-});
-
-describe("Destructuring", () => {
-	test("Array destructuring in parameters", () => {
-		expect(transpileString("function test([a, b]) { return a + b }")).toInclude(
-			"function(arr)\n\treturn arr[0] + arr[1]",
-		);
-	});
-
-	test("Array destructuring with omitted element", () => {
-		expect(transpileString("function test([a, , c]) { return a + c }")).toInclude(
-			"function(arr)\n\treturn arr[0] + arr[2]",
 		);
 	});
 });

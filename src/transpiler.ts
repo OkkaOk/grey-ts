@@ -18,19 +18,17 @@ import "./visitors/statements";
 import "./visitors/variables";
 
 import "./call_transformers/object";
-
-type Mode = "ts" | "js";
+import { createCheckerCaches } from "./checkerCache";
 
 export type TranspileContext = {
+	options: TranspileOptions;
 	currentFilePath: string;
 	currentFolder: string;
 	namespaceImports: Record<string, Set<string>>;
 	namedImports: Record<string, Record<string, string>>;
-	basePath?: string;
-	mode?: Mode;
 	visitedFiles: Set<string>;
 	output: string[];
-	extraOutput: Map<ts.Node, { before: string[]; after: string[] }>;
+	extraOutput: Map<ts.Node, { before: string[]; after: string[]; }>;
 	/** Should the element/property access be forced to use get_property */
 	forceSafeAccess?: boolean;
 	/** Should the identifier be forced to use outer. prefix */
@@ -43,12 +41,16 @@ export type TranspileContext = {
 	bindingElements: Record<string, string>;
 	/** Parameters declared in a class constructor (e.g. `constructor(public myValue: number)`) */
 	parameterProperties: string[];
+	checkerCaches: ReturnType<typeof createCheckerCaches>;
+	/** For for loops. Makes the generated variable names differ by incrementing this */
+	stateCounter: number;
+	nodeTimings: Map<string, number>;
+	nodeTimerTimeStamps: Map<string, number>;
+
+	utilitiesToInsert: Map<string, string>;
 };
 
 export let program: ts.Program;
-export let checker: ts.TypeChecker;
-
-export const utilitiesToInsert = new Map<string, string>();
 
 export const extensionFunctions = {
 	"Array.map": [
@@ -430,7 +432,10 @@ export const utilFunctions = {
 };
 
 let anonFunctionsCreated = 0;
-export function createAnonFunction(body: string, params: string[], insertToUtils = true) {
+export function createAnonFunction(body: string, params: string[], ctx: TranspileContext, insertToUtils = true) {
+	// Makes sure that there are at least 3 parameters
+	// Don't really remember why we need it like this other than if you call
+	// a function in greyscript and you have too many parameters, it throws/chrashes.
 	const defaultParams = new Array(3).fill(0).map((_, i) => `param${i}`);
 
 	const nextName = `func_${anonFunctionsCreated}`; // A unique name
@@ -443,17 +448,18 @@ export function createAnonFunction(body: string, params: string[], insertToUtils
 	].join("\n");
 
 	anonFunctionsCreated++;
-	if (insertToUtils) utilitiesToInsert.set(nextName, result);
+	if (insertToUtils) ctx.utilitiesToInsert.set(nextName, result);
 
 	return { name: nextName, str: result };
 }
 
-// type TranspileOptions = {
-// 	entryFileRelativePath: string,
-// }
-
-function createContext(currentFileName = "file.ts"): TranspileContext {
+function createContext(
+	currentFileName = "file.ts",
+	checker: ts.TypeChecker,
+	options: TranspileOptions,
+): TranspileContext {
 	return {
+		options,
 		currentFolder: process.cwd(),
 		currentFilePath: path.resolve(process.cwd(), currentFileName),
 		namedImports: {},
@@ -463,14 +469,17 @@ function createContext(currentFileName = "file.ts"): TranspileContext {
 		extraOutput: new Map(),
 		bindingElements: {},
 		parameterProperties: [],
+		checkerCaches: createCheckerCaches(checker),
+		stateCounter: 0,
+		nodeTimings: new Map(),
+		nodeTimerTimeStamps: new Map(),
+		utilitiesToInsert: new Map(),
 	};
 }
 
+const stringSourceFiles: Map<string, ts.SourceFile> = new Map();
 export function transpileString(typescriptString: string) {
-	const ctx = createContext();
-	NodeHandler.transpileContext = ctx;
-
-	const fileName = "file.ts";
+	const fileName = `file-${stringSourceFiles.size}.ts`;
 
 	const options: ts.CompilerOptions = {
 		target: ts.ScriptTarget.Latest,
@@ -489,15 +498,18 @@ export function transpileString(typescriptString: string) {
 	};
 
 	const sourceFile = parseCode(fileName, typescriptString);
+	stringSourceFiles.set(fileName, sourceFile);
+
 	const host = ts.createCompilerHost(options);
 	const originalGetSourceFile = host.getSourceFile.bind(host);
 
 	host.getSourceFile = (name, languageVersion, onError, shouldCreateNewSourceFile) => {
-		if (name === fileName) {
-			return sourceFile;
-		}
+		const existingSourceFile = stringSourceFiles.get(name);
+		if (existingSourceFile) return existingSourceFile;
 
-		return originalGetSourceFile(name, languageVersion, onError, shouldCreateNewSourceFile);
+		const file = originalGetSourceFile(name, languageVersion, onError, shouldCreateNewSourceFile);
+		if (file) stringSourceFiles.set(name, file);
+		return file;
 	};
 
 	program = ts.createProgram({
@@ -506,27 +518,31 @@ export function transpileString(typescriptString: string) {
 		host,
 	});
 
-	checker = program.getTypeChecker();
+	const checker = program.getTypeChecker();
 
-	NodeHandler.handle(program.getSourceFile(fileName)!);
+	const ctx = createContext(fileName, checker, {});
+	NodeHandler.transpileContext = ctx;
 
-	if (utilitiesToInsert.size) {
-		ctx.output.unshift(...utilitiesToInsert.values());
-		utilitiesToInsert.clear();
+	NodeHandler.handle(sourceFile);
+
+	if (ctx.utilitiesToInsert.size) {
+		ctx.output.unshift(...ctx.utilitiesToInsert.values());
+		ctx.utilitiesToInsert.clear();
 	}
 
 	return ctx.output.join("\n");
 }
 
-export function transpileProgram(entryFileRelativePath: string): string[] {
-	const ctx = createContext(entryFileRelativePath);
-	NodeHandler.transpileContext = ctx;
+interface TranspileOptions {
+	verbose?: boolean;
+}
 
-	ctx.currentFolder = path.dirname(ctx.currentFilePath);
-
-	if (!fs.existsSync(ctx.currentFilePath)) {
-		console.error(`Error: file '${ctx.currentFilePath}' doesn't exist`);
-		process.exit(1);
+export function transpileProgram(
+	entryFileRelativePath: string,
+	options: TranspileOptions,
+): string[] {
+	if (!options.verbose) {
+		console.debug = () => "";
 	}
 
 	let start = Date.now();
@@ -534,15 +550,12 @@ export function transpileProgram(entryFileRelativePath: string): string[] {
 	const tsconfigPath = `${findProjectRoot(process.cwd(), "tsconfig.json")}/tsconfig.json`;
 	const res = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
 	const parsed = ts.parseJsonConfigFileContent(res.config, ts.sys, path.dirname(tsconfigPath));
-	// console.log(parsed)
+	// console.debug(parsed)
 
-	if (!parsed.options.types) parsed.options.types = [];
-
-	if (!parsed.options.types.includes("@grey-ts/types")) {
-		parsed.options.types.push("@grey-ts/types");
-	}
-
+	// Force these options
+	parsed.options.types = ["@grey-ts/types"];
 	parsed.options.noLib = true;
+	parsed.options.skipLibCheck = true;
 
 	program = ts.createProgram({
 		rootNames: parsed.fileNames,
@@ -555,11 +568,20 @@ export function transpileProgram(entryFileRelativePath: string): string[] {
 		// 	verbatimModuleSyntax: true,
 		// },
 	});
+	const checker = program.getTypeChecker();
 
-	console.log(`Program creation took ${Date.now() - start} ms`);
+	console.debug(`Program creation took ${Date.now() - start} ms`);
 	start = Date.now();
 
-	checker = program.getTypeChecker();
+	const ctx = createContext(entryFileRelativePath, checker, options);
+	NodeHandler.transpileContext = ctx;
+
+	ctx.currentFolder = path.dirname(ctx.currentFilePath);
+
+	if (!fs.existsSync(ctx.currentFilePath)) {
+		console.error(`Error: file '${ctx.currentFilePath}' doesn't exist`);
+		process.exit(1);
+	}
 
 	const entry = program.getSourceFile(ctx.currentFilePath);
 	if (!entry) {
@@ -570,12 +592,21 @@ export function transpileProgram(entryFileRelativePath: string): string[] {
 	// TODO: Maybe use worker threads if it takes too long to transpile
 	NodeHandler.handle(entry);
 
-	if (utilitiesToInsert.size) {
-		ctx.output.unshift(...utilitiesToInsert.values());
-		utilitiesToInsert.clear();
+	if (ctx.utilitiesToInsert.size) {
+		ctx.output.unshift(...ctx.utilitiesToInsert.values());
+		ctx.utilitiesToInsert.clear();
 	}
 
-	console.log(`Transpiling took ${Date.now() - start} ms`);
+	console.debug(`Node traversal took ${Date.now() - start} ms`);
 
+	const timingsSorted = ctx.nodeTimings
+		.entries()
+		.toArray()
+		.sort(([, timeA], [, timeB]) => timeB - timeA);
+	console.debug(
+		`Node timings: \n${timingsSorted.map(([name, time]) => `${name}: ${time.toFixed(2)}ms`).join("\n")}`,
+	);
+
+	console.debug("Transpiling done!");
 	return ctx.output;
 }

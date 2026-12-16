@@ -1,23 +1,41 @@
 import ts from "typescript";
+import { apiNameMap } from "../nameMap";
 import { NodeHandler } from "../nodeHandler";
-import { checker, globalObjects, utilitiesToInsert } from "../transpiler";
-import { asRef, nodeIsFunctionReference, replaceIdentifier, transformString } from "../utils";
+import { globalObjects, type TranspileContext } from "../transpiler";
+import { asRef, nodeIsFunctionReference, replaceIdentifier, startNodeTimer, stopNodeTimer, transformString } from "../utils";
+
+export function replaceIdentifierBySymbol(
+	text: string,
+	symbol: ts.Symbol | undefined,
+	ctx: TranspileContext,
+): string | undefined {
+	if (!symbol) return undefined;
+	const fqn = ctx.checkerCaches.fqn(symbol);
+	const replacement = apiNameMap[fqn];
+	if (!replacement) return undefined;
+	// Same trailing-segment guard as replaceIdentifier (prevents "@user_input = @user_input" style bugs):
+	const dotIndex = fqn.lastIndexOf(".");
+	const strToReplace = dotIndex !== -1 ? fqn.slice(dotIndex + 1) : fqn;
+	if (strToReplace !== text) return undefined;
+	return replacement;
+}
 
 NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
-	const type = checker.getTypeAtLocation(node);
-
 	let name = node.text;
-
 	if (name === "undefined") return "null"; // No undefined in greyscript
 
-	name = replaceIdentifier(node.text, type);
+	// This seems to take the bulk of the time
+	startNodeTimer("IdentifierGetTypeCall", ctx);
+	const type = ctx.checkerCaches.getType(node);
+	stopNodeTimer("IdentifierGetTypeCall", ctx);
 
-	const symbolFullName = type.symbol ? checker.getFullyQualifiedName(type.symbol) : "";
-	if (symbolFullName in globalObjects) {
-		utilitiesToInsert.set(
-			symbolFullName,
-			globalObjects[symbolFullName as keyof typeof globalObjects]!,
-		);
+	startNodeTimer("replaceIdentifier", ctx);
+	name = replaceIdentifier(node.text, type, ctx);
+	stopNodeTimer("replaceIdentifier", ctx);
+
+	const symbolFullName = type.symbol ? ctx.checkerCaches.fqn(type.symbol) : "";
+	if (globalObjects[symbolFullName]) {
+		ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
 	}
 
 	if (
@@ -33,7 +51,7 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 
 	if (ts.isCallOrNewExpression(node.parent) && node !== node.parent.expression) {
 		// Is inside a call expression and is a function reference
-		if (nodeIsFunctionReference(node, type)) name = asRef(name);
+		if (nodeIsFunctionReference(node, ctx)) name = asRef(name);
 	}
 
 	return name;
@@ -52,7 +70,7 @@ NodeHandler.register(ts.SyntaxKind.Parameter, (node: ts.ParameterDeclaration, ct
 
 	const initializer = NodeHandler.handle(node.initializer);
 
-	const initializerType = checker.getTypeAtLocation(node.initializer);
+	const initializerType = ctx.checkerCaches.getType(node.initializer);
 	if (initializerType.flags === ts.TypeFlags.Object) {
 		throw `You can't initialize parameter '${name}' with an Array or an Object as that won't work in GreyScript and it would be null`;
 	}

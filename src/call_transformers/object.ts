@@ -7,9 +7,9 @@ CallTransformer.register("ObjectConstructor.hasOwn", (_name, args) => {
 	return `${args[0]}.hasIndex(${args[1]})`;
 });
 
-CallTransformer.register("ObjectConstructor.assign", (_name, args) => {
+CallTransformer.register("ObjectConstructor.assign", (_name, args, _node, ctx) => {
 	if (args.length < 2) throw "Invalid argument count";
-	return callUtilFunction("assign_objects", args.join(", "));
+	return callUtilFunction("assign_objects", ctx, args.join(", "));
 });
 
 CallTransformer.register("ObjectConstructor.keys", (_name, args) => {

@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { CallTransformer } from "../call_transformers/callTransformer";
 import { NodeHandler } from "../nodeHandler";
-import { checker, type TranspileContext } from "../transpiler";
+import type { TranspileContext } from "../transpiler";
 import {
 	asRef,
 	assignmentOperators,
@@ -30,13 +30,13 @@ function handleCallArgs(
 	const args = callNode.arguments;
 	if (!args) return [];
 
-	type RestItem = { text: string; fromSpread: boolean };
+	type RestItem = { text: string; fromSpread: boolean; };
 
 	const result: string[] = [];
 	const restItems: RestItem[] = [];
 	const restArrays: string[] = [];
 
-	const params = checker.getResolvedSignature(callNode)?.parameters || [];
+	const params = ctx.checkerCaches.getResolvedSignature(callNode)?.parameters || [];
 	const hasRestParameter = hasRestParam(params);
 	const nonRestParamCount = params.length - Number(hasRestParameter);
 
@@ -138,7 +138,7 @@ NodeHandler.register(ts.SyntaxKind.CallExpression, (node: ts.CallExpression, ctx
 	const args = handleCallArgs(node, ctx);
 
 	const name = NodeHandler.handle(node.expression);
-	const type = checker.getTypeAtLocation(node.expression);
+	const type = ctx.checkerCaches.getType(node.expression);
 
 	const transformed = CallTransformer.handle(type, name, args, node, ctx);
 	if (transformed !== null) return transformed;
@@ -179,7 +179,7 @@ function shouldHaveOuterPrefix(
 	// It's just a single function, not a nested one
 	if (!ts.findAncestor(functionAncestor.parent, (n) => ts.isFunctionLike(n))) return false;
 
-	const leftSymbol = checker.getSymbolAtLocation(node.left);
+	const leftSymbol = ctx.checkerCaches.getSymbol(node.left);
 
 	// The symbol doesn't seem to have a declaration, typescript should complain about it
 	if (!leftSymbol?.valueDeclaration) return false;
@@ -211,7 +211,7 @@ function isAssignmentChain(node: ts.BinaryExpression, operator: string): boolean
 }
 
 NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression, ctx) => {
-	// console.log(ts.SyntaxKind[node.parent.kind], node.getText())
+	// console.debug(ts.SyntaxKind[node.parent.kind], node.getText())
 	let operatorToken = getOperatorToken(node.operatorToken) || node.operatorToken.getText();
 
 	// Chained assignment are not a thing in GreyScript/MiniScript.
@@ -219,10 +219,10 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 	if (isAssignmentChain(node, operatorToken)) throw `Assignment chaining is not supported`;
 
 	let right = NodeHandler.handle(node.right);
-	if (nodeIsFunctionReference(node.right)) right = asRef(right);
+	if (nodeIsFunctionReference(node.right, ctx)) right = asRef(right);
 
 	if (ts.isPropertyAccessExpression(node.left)) {
-		const leftType = checker.getTypeAtLocation(node.left.expression);
+		const leftType = ctx.checkerCaches.getType(node.left.expression);
 		const symbol = leftType.getProperty(node.left.name.text);
 
 		if (symbol?.declarations?.some((decl) => ts.isSetAccessor(decl))) {
@@ -246,10 +246,10 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 
 	if (shouldHaveOuterPrefix(node, operatorToken, ctx)) left = `outer.${left}`;
 
-	if (nodeIsFunctionReference(node.left)) left = asRef(left);
+	if (nodeIsFunctionReference(node.left, ctx)) left = asRef(left);
 
 	if (operatorToken === "or" && ts.hasOnlyExpressionInitializer(node.parent)) {
-		return callUtilFunction("or_op", left, right);
+		return callUtilFunction("or_op", ctx, left, right);
 	}
 
 	switch (operatorToken) {
@@ -269,7 +269,7 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 
 			return `${left} isa ${right}`;
 		case "??":
-			return callUtilFunction("nullish_coalescing_op", left, right);
+			return callUtilFunction("nullish_coalescing_op", ctx, left, right);
 		case "??=":
 		case "||=": {
 			const util = operatorToken === "??=" ? "nullish_coalescing_op" : "or_op";
@@ -278,9 +278,9 @@ NodeHandler.register(ts.SyntaxKind.BinaryExpression, (node: ts.BinaryExpression,
 			let leftSafe = NodeHandler.handle(node.left);
 			ctx.forceSafeAccess = false;
 
-			if (nodeIsFunctionReference(node.left)) leftSafe = asRef(leftSafe);
+			if (nodeIsFunctionReference(node.left, ctx)) leftSafe = asRef(leftSafe);
 
-			return `${left} = ${callUtilFunction(util, leftSafe, right)}`;
+			return `${left} = ${callUtilFunction(util, ctx, leftSafe, right)}`;
 		}
 		case "in":
 			return `${right}.hasIndex(${left})`;
@@ -373,7 +373,7 @@ export function handleArrayLiteralExpression(
 			continue;
 		}
 
-		// const type = checker.getTypeAtLocation(item.expression);
+		// const type = ctx.checkerCaches.getType(item.expression);
 		// const resolvedTypes = ("resolvedTypeArguments" in type) ? type.resolvedTypeArguments as ts.Type[] : [];
 		// if (resolvedTypes.length && resolvedTypes.every(t => t.isLiteral())) {
 		// 	for (const resolved of resolvedTypes) {
@@ -434,7 +434,7 @@ NodeHandler.register(
 	},
 );
 
-NodeHandler.register(ts.SyntaxKind.ConditionalExpression, (node: ts.ConditionalExpression) => {
+NodeHandler.register(ts.SyntaxKind.ConditionalExpression, (node: ts.ConditionalExpression, ctx) => {
 	if (ts.isCallExpression(node.whenTrue) || ts.isCallExpression(node.whenFalse)) {
 		throw "Call expressions are not supported inside conditional expressions yet"; // TODO: think of a solution for this
 	}
@@ -446,7 +446,7 @@ NodeHandler.register(ts.SyntaxKind.ConditionalExpression, (node: ts.ConditionalE
 	const condition = NodeHandler.handle(node.condition);
 	const whenTrue = NodeHandler.handle(node.whenTrue);
 	const whenFalse = NodeHandler.handle(node.whenFalse);
-	return callUtilFunction("conditional_expr", condition, whenTrue, whenFalse);
+	return callUtilFunction("conditional_expr", ctx, condition, whenTrue, whenFalse);
 });
 
 NodeHandler.register(ts.SyntaxKind.ExpressionStatement, (node: ts.ExpressionStatement) => {
@@ -461,13 +461,13 @@ NodeHandler.register(ts.SyntaxKind.AsExpression, (node: ts.AsExpression) => {
 	return NodeHandler.handle(node.expression);
 });
 
-NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression) => {
+NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression, ctx) => {
 	if (ts.isPropertyAccessExpression(node.expression)) {
 		const pnode = node.expression;
 		const left = NodeHandler.handle(pnode.expression);
 
-		const leftType = checker.getTypeAtLocation(pnode.expression);
-		const right = replaceIdentifier(NodeHandler.handle(pnode.name), leftType, pnode.name.text);
+		const leftType = ctx.checkerCaches.getType(pnode.expression);
+		const right = replaceIdentifier(NodeHandler.handle(pnode.name), leftType, ctx, pnode.name.text);
 		return `${left}.remove("${right}")`;
 	}
 
@@ -477,8 +477,8 @@ NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression)
 
 		let right: string;
 		if (ts.isStringLiteral(pnode.argumentExpression)) {
-			const leftType = checker.getTypeAtLocation(pnode.expression);
-			right = `"${replaceIdentifier(pnode.argumentExpression.text, leftType, pnode.argumentExpression.text)}"`;
+			const leftType = ctx.checkerCaches.getType(pnode.expression);
+			right = `"${replaceIdentifier(pnode.argumentExpression.text, leftType, ctx, pnode.argumentExpression.text)}"`;
 		} else {
 			right = NodeHandler.handle(pnode.argumentExpression);
 		}
