@@ -1,5 +1,4 @@
 import ts from "typescript";
-import { apiCandidateNames } from "../nameMap";
 import { NodeHandler } from "../nodeHandler";
 import { globalObjects } from "../shims";
 import { asRef, nodeIsFunctionReference, replaceIdentifier, transformString } from "../utils";
@@ -10,15 +9,12 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 
 	if (ts.isPropertyAccessExpression(node.parent) && node === node.parent.name) {
 		name = replaceIdentifier(name, ctx.checkerCaches.getType(node.parent.expression), ctx, name);
-	} else if (
-		apiCandidateNames.has(name) ||
-		(ts.isPropertyAccessExpression(node.parent) && node === node.parent.expression)
-	) {
+	} else {
 		const type = ctx.checkerCaches.getType(node);
 
 		name = replaceIdentifier(node.text, type, ctx);
 		const symbolFullName = type.symbol ? ctx.checkerCaches.fqn(type.symbol) : "";
-		// console.log(name, symbolFullName);
+
 		if (globalObjects[symbolFullName]) {
 			ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
 		}

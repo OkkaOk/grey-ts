@@ -11,7 +11,11 @@ export const arrayMethodCases: TranspileCase[] = [
 		input: "const arrlen = [1,2].length",
 		expected: "arrlen = [1, 2].len",
 	},
-	{ name: "Array.unshift", input: "arr.unshift(1)", expected: "arr.unshift(1)" },
+	{
+		name: "Array.unshift",
+		input: "arr.unshift(1)",
+		expected: "arr.unshift(1)",
+	},
 	{
 		name: "Array.includes",
 		input: "const has = arr.includes(1)",

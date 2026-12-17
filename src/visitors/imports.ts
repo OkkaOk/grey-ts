@@ -47,7 +47,6 @@ NodeHandler.register(ts.SyntaxKind.ImportDeclaration, (node: ts.ImportDeclaratio
 			bindings.elements.forEach((el) => {
 				if (!el.propertyName || el.isTypeOnly) return;
 
-				console.log(el.propertyName.text, el.name.text, ctx.currentFilePath);
 				ctx.namedImports[ctx.currentFilePath]![el.name.text] = el.propertyName.text;
 			});
 		}

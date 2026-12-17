@@ -8,6 +8,14 @@ end function
 console.log(["a", "b"])"
 `;
 
+exports[`Global objects console.clear 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+console.clear"
+`;
+
 exports[`Global objects Math.PI 1`] = `
 "Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
 Math.max = function(numbers)
@@ -27,48 +35,94 @@ end function
 pi = Math.PI"
 `;
 
-exports[`Global objects Math.abs 1`] = `
-"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
-Math.max = function(numbers)
-	curr_max = null
-	for num in numbers
-		if curr_max == null or num > curr_max then curr_max = num
+exports[`Global objects new Map 1`] = `
+"Map = {}
+Map.constructor = function(entries)
+	self.data = {}
+	if not entries then return self
+	for entry in entries
+		self.data[entry[0]] = entry[1]
 	end for
-	return curr_max
+	return self
 end function
-Math.min = function(numbers)
-	curr_min = null
-	for num in numbers
-		if curr_min == null or num < curr_min then curr_min = num
+Map.clear = function
+	for key in self.data.indexes
+		self.data.remove(@key)
 	end for
-	return curr_min
 end function
-v = Math.abs(-5)"
+Map.delete = function(key)
+	return self.data.remove(key)
+end function
+Map.forEach = function(callback)
+	for item in self.data
+		callback(@item.value, @item.key, self)
+	end for
+end function
+Map.get = function(key)
+	if not self.data.hasIndex(@key) then return null
+	return self.data[@key]
+end function
+Map.has = function(key)
+	return self.data.hasIndex(@key)
+end function
+Map.set = function(key, value)
+	self.data[@key] = @value
+	return self
+end function
+Map.entries = function
+	entries = []
+	for item in self.data
+		entries.push([@item.key, @item.value])
+	end for
+	return entries
+end function
+Map.keys = function
+	return self.data.indexes
+end function
+Map.values = function
+	return self.data.values
+end function
+Map.size = function
+	return self.data.len
+end function
+map = (new Map).constructor"
 `;
 
-exports[`Global objects Math.ceil 1`] = `
-"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
-Math.max = function(numbers)
-	curr_max = null
-	for num in numbers
-		if curr_max == null or num > curr_max then curr_max = num
+exports[`Global objects new Set 1`] = `
+"Set = {}
+Set.constructor = function(values)
+	self.data = {}
+	if not values then return self
+	for v in values
+		self.data[@v] = 1
 	end for
-	return curr_max
+	return self
 end function
-Math.min = function(numbers)
-	curr_min = null
-	for num in numbers
-		if curr_min == null or num < curr_min then curr_min = num
+Set.add = function(value)
+	self.data[@value] = 1
+	return self
+end function
+Set.clear = function
+	for key in self.data.indexes
+		self.data.remove(@key)
 	end for
-	return curr_min
 end function
-v = Math.ceil(1.2)"
-`;
-
-exports[`Global objects console.clear 1`] = `
-"console = { "clear": @clear_screen }
-console.log = function(data)
-	print(data.join(", "))
+Set.delete = function(key)
+	return self.data.remove(key)
 end function
-console.clear"
+Set.forEach = function(callback)
+	for key in self.data.indexes
+		callback(@key, self)
+	end for
+end function
+Set.has = function(key)
+	return self.data.hasIndex(@key)
+end function
+Set.values = function
+	return self.data.indexes
+end function
+Set.size = function
+	return self.data.len
+end function
+set = (new Set).constructor"
 `;

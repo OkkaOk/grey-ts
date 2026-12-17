@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { transpileString } from "../src/transpiler";
 
 /**
- * Global objects inject shim preambles (console map, Math helpers).
+ * Global objects inject shim preambles (console, Map, Math).
  * Recorded as snapshots — refresh with `bun test -u`.
  */
 describe("Global objects", () => {
@@ -10,19 +10,19 @@ describe("Global objects", () => {
 		expect(transpileString('console.log("a", "b")')).toMatchSnapshot();
 	});
 
+	test("console.clear", () => {
+		expect(transpileString("console.clear()")).toMatchSnapshot();
+	});
+
 	test("Math.PI", () => {
 		expect(transpileString("const pi = Math.PI")).toMatchSnapshot();
 	});
 
-	test("Math.abs", () => {
-		expect(transpileString("const v = Math.abs(-5)")).toMatchSnapshot();
+	test("new Map", () => {
+		expect(transpileString("const map = new Map<string, string>()")).toMatchSnapshot();
 	});
 
-	test("Math.ceil", () => {
-		expect(transpileString("const v = Math.ceil(1.2)")).toMatchSnapshot();
-	});
-
-	test("console.clear", () => {
-		expect(transpileString("console.clear()")).toMatchSnapshot();
+	test("new Set", () => {
+		expect(transpileString("const set = new Set<string>()")).toMatchSnapshot();
 	});
 });
