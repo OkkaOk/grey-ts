@@ -95,60 +95,7 @@ exports[`Control flow Break statement 1`] = `
 end while"
 `;
 
-exports[`Control flow Labeled break 1`] = `
-"console = { "clear": @clear_screen }
-console.log = function(data)
-	print(data.join(", "))
-end function
-arr = [1, 2, 3]
-outerBroke = 0
-for item in arr
-	i = 0
-	while i < 5
-		if item == 2 and i == 3 then
-			outerBroke = 1
-			break
-		end if
-		console.log([item, i])
-		i = i + 1
-	end while
-	if outerBroke then break
-end for"
-`;
-
-exports[`Control flow Return statement with expression 1`] = `
-"test = function
-	return 42
-end function"
-`;
-
-exports[`Control flow Return statement without expression 1`] = `
-"test = function
-	return
-end function"
-`;
-
-exports[`Control flow For loop with continue 1`] = `
-"console = { "clear": @clear_screen }
-console.log = function(data)
-	print(data.join(", "))
-end function
-state_0 = 1
-i = 0
-while i < 10
-	if not state_0 then
-		i = i + 1
-		if not i < 10 then break
-	end if
-	state_0 = 0
-	if i == 5 then continue
-	console.log([i])
-	i = i + 1
-	state_0 = 1
-end while"
-`;
-
-exports[`Control flow Nested For loop with labeled break 1`] = `
+exports[`Control flow Nested For loop with labeled continue 1`] = `
 "console = { "clear": @clear_screen }
 console.log = function(data)
 	print(data.join(", "))
@@ -179,7 +126,7 @@ while i < 3
 end while"
 `;
 
-exports[`Control flow Nested For loop with labeled break 2`] = `
+exports[`Control flow Nested For loop with labeled break 1`] = `
 "console = { "clear": @clear_screen }
 console.log = function(data)
 	print(data.join(", "))
@@ -230,5 +177,37 @@ while i < 3
 	end while
 	if outerBroke then break
 	i = i + 1
+end while"
+`;
+
+exports[`Control flow Return statement with expression 1`] = `
+"test = function
+	return 42
+end function"
+`;
+
+exports[`Control flow Return statement without expression 1`] = `
+"test = function
+	return
+end function"
+`;
+
+exports[`Control flow For loop with continue 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+state_0 = 1
+i = 0
+while i < 10
+	if not state_0 then
+		i = i + 1
+		if not i < 10 then break
+	end if
+	state_0 = 0
+	if i == 5 then continue
+	console.log([i])
+	i = i + 1
+	state_0 = 1
 end while"
 `;

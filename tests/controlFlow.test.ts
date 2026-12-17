@@ -52,7 +52,7 @@ describe("Control flow", () => {
 		expect(transpileString("while (true) { break }")).toMatchSnapshot();
 	});
 
-	test("Nested For loop with labeled break", () => {
+	test("Nested For loop with labeled continue", () => {
 		const input = `
 		outer: for (let i = 0; i < 3; i++) {
 			for (let j = 0; j < 3; j++) {
