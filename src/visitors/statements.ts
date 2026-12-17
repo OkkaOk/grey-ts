@@ -134,7 +134,7 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement, ctx) =>
 		].join("\n");
 	}
 
-	const incrementedStateVarName = `state_${ctx.stateCounter}`;
+	const incrementedStateVarName = `state_${ctx.stateCounter++}`;
 
 	const output = [
 		`${incrementedStateVarName} = 1`,
@@ -151,8 +151,6 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement, ctx) =>
 		`	${incrementedStateVarName} = 1`,
 		`end while`,
 	].join("\n");
-
-	ctx.stateCounter++;
 
 	return output;
 });
@@ -256,11 +254,48 @@ NodeHandler.register(ts.SyntaxKind.DoStatement, (node: ts.DoStatement) => {
 	].join("\n");
 });
 
+/**
+ * Walks up from an unlabeled `break`/`continue` towards the nearest function boundary and reports
+ * what the jump binds to: the closest enclosing loop (`"loop"`) or a switch case clause (`"case"`).
+ * Switch cases are transpiled into helper functions where `break` becomes `return`, so jumps that
+ * would have to cross a case boundary can't be emulated without exceptions.
+ */
+function jumpEscapesSwitchCase(node: ts.Node): boolean {
+	let current: ts.Node | undefined = node.parent;
+
+	while (current && !ts.isFunctionLike(current)) {
+		if (ts.isIterationStatement(current, true)) return false; // The closest loop owns this jump
+		if (ts.isCaseClause(current) || ts.isDefaultClause(current)) return true;
+		current = current.parent;
+	}
+
+	return false;
+}
+
+/**
+ * Transpiles switch-case statements and indents every line by `indent`, like the Block handler does
+ * per statement. Defaults to two levels: one for the case's helper function scope and one for the
+ * `if`/`else` branch they sit inside.
+ */
+function handleStatementsIndented(statements: readonly ts.Statement[], indent = "\t\t"): string[] {
+	return statements
+		.map((statement) => NodeHandler.handle(statement))
+		.flatMap((statement) => statement.split("\n"))
+		.filter((line) => !!line.trim())
+		.map((line) => `${indent}${line}`);
+}
+
 NodeHandler.register(ts.SyntaxKind.ContinueStatement, (node: ts.ContinueStatement) => {
-	if (!node.label) return "continue";
+	if (!node.label) {
+		if (jumpEscapesSwitchCase(node)) throw "A 'continue' across a switch case is not supported yet";
+		return "continue";
+	}
 
 	if (!ts.isBlock(node.parent))
 		throw "A continue statement with a label must be in a block (i.e. curly braces)";
+
+	if (jumpEscapesSwitchCase(node))
+		throw "A labeled 'continue' across a switch case is not supported yet";
 
 	const labelName = NodeHandler.handle(node.label);
 
@@ -286,15 +321,31 @@ NodeHandler.register(ts.SyntaxKind.ContinueStatement, (node: ts.ContinueStatemen
 });
 
 NodeHandler.register(ts.SyntaxKind.BreakStatement, (node: ts.BreakStatement) => {
-	if (!node.label) return "break";
+	if (!node.label) {
+		// Switch cases are transpiled into helper functions, so an unlabeled break that binds to a case
+		// becomes a 'return'. Everywhere else it belongs to the nearest enclosing loop.
+		return jumpEscapesSwitchCase(node) ? "return" : "break";
+	}
 
 	if (!ts.isBlock(node.parent))
 		throw "A break statement with a label must be in a block (i.e. curly braces)";
+
+	if (jumpEscapesSwitchCase(node))
+		throw "A labeled 'break' across a switch case is not supported yet";
 
 	return `${NodeHandler.handle(node.label)}Broke = 1\nbreak`;
 });
 
 NodeHandler.register(ts.SyntaxKind.ReturnStatement, (node: ts.ReturnStatement) => {
+	// A switch case is transpiled into its own helper function, so a 'return' there would only exit
+	// the case instead of the enclosing function the TypeScript code means.
+	let current: ts.Node | undefined = node.parent;
+	while (current && !ts.isFunctionLike(current)) {
+		if (ts.isCaseClause(current) || ts.isDefaultClause(current))
+			throw "A 'return' inside a switch case is not supported yet";
+		current = current.parent;
+	}
+
 	if (!node.expression) {
 		// We're inside a constructor, but not inside an inner function
 		if (
@@ -331,6 +382,93 @@ NodeHandler.register<ts.ThrowStatement>(ts.SyntaxKind.ThrowStatement, () => {
 	throw "Throw statements are currently not supported";
 });
 
-NodeHandler.register<ts.SwitchStatement>(ts.SyntaxKind.SwitchStatement, () => {
-	throw "Switch statements are currently not supported";
-});
+/**
+ * GreyScript has no switch, so each switch becomes a small helper function that takes the switch
+ * expression as a parameter and runs an if/else-if chain over the case values. This way each case's
+ * `break` compiles to a plain `return` that exits the whole chain, including breaks nested in loops
+ * or conditional blocks inside the case body. Consecutive label-only cases merge into the next body
+ * (`case 1: case 2: ...` runs that body for either value). Fall-through from a non-empty body isn't
+ * representable without exceptions or gotos, so it's rejected with a clear error.
+ */
+NodeHandler.register<ts.SwitchStatement>(
+	ts.SyntaxKind.SwitchStatement,
+	(node: ts.SwitchStatement, ctx) => {
+		const clauses = node.caseBlock.clauses;
+
+		if (!clauses.length) return NodeHandler.handle(node.expression); // Nothing to match against; still evaluate the expression once
+
+		const defaultClauses = clauses.filter((c) => ts.isDefaultClause(c));
+		if (defaultClauses.length > 1)
+			throw "A switch statement can only have a single 'default' clause";
+		const defaultClause = defaultClauses[0];
+
+		type CaseGroup = { conditions: string[]; statements: readonly ts.Statement[] };
+		const groups: CaseGroup[] = [];
+		let pendingConditions: string[] = [];
+
+		for (const clause of clauses) {
+			if (ts.isDefaultClause(clause)) continue; // Handled last so its source position doesn't matter
+
+			let statements = clause.statements;
+			if (!statements.length) {
+				// Label-only clause: merges into the next body via `or`
+				pendingConditions.push(NodeHandler.handle(clause.expression));
+				continue;
+			}
+
+			if (ts.isBlock(statements[0]!)) {
+				statements = (statements[0] as ts.Block).statements;
+			}
+
+			const lastStatement = statements[statements.length - 1]!;
+			if (ts.isReturnStatement(lastStatement))
+				throw "A 'return' inside a switch case is not supported yet";
+			if (!ts.isBreakStatement(lastStatement))
+				throw "Switch case fall-through is not supported. End the case with 'break' or make it empty";
+
+			groups.push({
+				conditions: [...pendingConditions, NodeHandler.handle(clause.expression)],
+				statements,
+			});
+			pendingConditions = [];
+		}
+
+		const index = ctx.stateCounter++;
+		const fnName = `switch_fn_${index}`;
+		const valueParam = `switch_value_${index}`;
+
+		const bodyLines: string[] = [];
+
+		groups.forEach((group, i) => {
+			const condition = group.conditions.map((c) => `${valueParam} == ${c}`).join(" or ");
+			bodyLines.push(`\t${i === 0 ? "if" : "else if"} ${condition} then`);
+			bodyLines.push(...handleStatementsIndented(group.statements));
+		});
+
+		if (defaultClause?.statements.length) {
+			// The default body sits directly in the helper scope unless an if/else chain precedes it
+			if (groups.length) bodyLines.push("\telse");
+
+			const block = ts.isBlock(defaultClause.statements[0]!)
+				? (defaultClause.statements[0] as ts.Block)
+				: null;
+
+			bodyLines.push(
+				...handleStatementsIndented(
+					block ? block.statements : defaultClause.statements,
+					groups.length ? "\t\t" : "\t",
+				),
+			);
+		}
+
+		if (groups.length) bodyLines.push(`\tend if`);
+		if (!bodyLines.length) return NodeHandler.handle(node.expression); // Only empty clauses left after grouping
+
+		return [
+			`${fnName} = function(${valueParam})`,
+			...bodyLines,
+			"end function",
+			`${fnName}(${NodeHandler.handle(node.expression)})`,
+		].join("\n");
+	},
+);

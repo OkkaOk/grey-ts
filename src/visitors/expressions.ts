@@ -171,8 +171,25 @@ function shouldHaveOuterPrefix(
 
 	if (ctx.forceOuterPrefix) return true;
 
-	// Check if we're inside a nested function
+	const leftSymbol = ctx.checkerCaches.getSymbol(node.left);
 
+	// Switch cases are transpiled into helper functions, which are an extra function scope even when
+	// the TypeScript code has none. An assignment there needs the outer prefix for anything declared
+	// outside its clause; declarations inside the same clause stay local to that case.
+	let current: ts.Node | undefined = node.parent;
+	while (current && !ts.isFunctionLike(current)) {
+		if (ts.isCaseClause(current) || ts.isDefaultClause(current)) {
+			// The symbol doesn't seem to have a declaration, typescript should complain about it
+			if (!leftSymbol?.valueDeclaration) return false;
+			return !(
+				leftSymbol.valueDeclaration.pos >= current.pos &&
+				leftSymbol.valueDeclaration.end <= current.end
+			);
+		}
+		current = current.parent;
+	}
+
+	// Check if we're inside a nested function
 	const functionAncestor = ts.findAncestor(node.parent, (n) => ts.isFunctionLike(n));
 	// We're not inside a function, so it's safe to assume the identifier doesn't need the prefix
 	if (!functionAncestor) return false;
@@ -180,12 +197,10 @@ function shouldHaveOuterPrefix(
 	// It's just a single function, not a nested one
 	if (!ts.findAncestor(functionAncestor.parent, (n) => ts.isFunctionLike(n))) return false;
 
-	const leftSymbol = ctx.checkerCaches.getSymbol(node.left);
-
 	// The symbol doesn't seem to have a declaration, typescript should complain about it
 	if (!leftSymbol?.valueDeclaration) return false;
 
-	// Symbols position is outside this function's boundary
+	// Symbol's position is outside this function's boundary
 	return (
 		leftSymbol.valueDeclaration.end < functionAncestor.pos ||
 		leftSymbol.valueDeclaration.pos > functionAncestor.end

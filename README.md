@@ -90,12 +90,14 @@ etc...
 - Enums, object/array destructuring in parameters, spread (arrays and objects)
 - Template literals, all operators (`**` → `^`, bitwise ops, `??`, `instanceof`, ...)
 - Control flow including labeled loops and `continue` handling
+- Switch statements (compiled into if/else chains; fall-through isn't supported)
 - Named and namespace imports between your files (inlined into the output)
 - Type-only constructs are erased: interfaces, type aliases, `declare`, annotations
 
 ## Limitations
 
 - **No `try/catch`** — GreyScript has no exception mechanism and I couldn't figure out a way around it.
+- Switch limitations: no fall-through (every non-empty case must end with `break`), no `return` inside a case, and no labeled `break`/`continue` across case boundaries.
 - No assignment chaining (`a = b = c`) yet.
 - No default imports (`import x from "..."`) yet. Use named or namespace imports instead.
 - Regex flags (`/re/gi`) are not supported.

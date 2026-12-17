@@ -211,3 +211,49 @@ while i < 10
 	state_0 = 1
 end while"
 `;
+
+exports[`Control flow Simple switch case 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+myStr = "dog"
+switch_fn_0 = function(switch_value_0)
+	if switch_value_0 == "dog" then
+		console.log(["NO!"])
+		return
+	else if switch_value_0 == "cat" or switch_value_0 == "bird" then
+		console.log(["YES!"])
+		return
+	else
+		console.log([myStr])
+	end if
+end function
+switch_fn_0(myStr)"
+`;
+
+exports[`Control flow Switch case with outer variable assignment 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+myStr = "dog"
+test = function
+	myVar = "aaa"
+	switch_fn_0 = function(switch_value_0)
+		if switch_value_0 == "dog" then
+			outer.myVar = "abc"
+			console.log([myVar])
+			console.log(["NO!"])
+			return
+		else if switch_value_0 == "cat" or switch_value_0 == "bird" then
+			console.log(["YES!"])
+			return
+		else
+			console.log([myStr])
+		end if
+	end function
+	switch_fn_0(myStr)
+end function
+test"
+`;

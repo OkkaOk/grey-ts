@@ -102,4 +102,46 @@ describe("Control flow", () => {
 			transpileString("for (let i = 0; i < 10; i++) { if (i === 5) continue; console.log(i) }"),
 		).toMatchSnapshot();
 	});
+
+	test("Simple switch case", () => {
+		const input = `
+		const myStr: string = "dog";
+		switch (myStr) {
+			case "dog":
+				console.log("NO!");
+				break;
+			case "cat":
+			case "bird": {
+				console.log("YES!");
+				break;
+			}
+			default:
+				console.log(myStr);
+		}`;
+		expect(transpileString(input)).toMatchSnapshot();
+	});
+
+	test("Switch case with outer variable assignment", () => {
+		const input = `
+		const myStr: string = "dog";
+		function test() {
+			let myVar = "aaa";
+			switch (myStr) {
+				case "dog":
+					myVar = "abc"
+					console.log(myVar);
+					console.log("NO!")
+					break
+				case "cat":
+				case "bird": {
+					console.log("YES!")
+					break;
+				}
+				default:
+					console.log(myStr);
+			}
+		}
+		test()`;
+		expect(transpileString(input)).toMatchSnapshot();
+	});
 });
