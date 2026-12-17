@@ -257,6 +257,9 @@ NodeHandler.register(ts.SyntaxKind.DoStatement, (node: ts.DoStatement) => {
 NodeHandler.register(ts.SyntaxKind.ContinueStatement, (node: ts.ContinueStatement) => {
 	if (!node.label) return "continue";
 
+	if (!ts.isBlock(node.parent))
+		throw "A continue statement with a label must be in a block (i.e. curly braces)";
+
 	const labelName = NodeHandler.handle(node.label);
 
 	let current: ts.Node | undefined = node.parent;
@@ -281,13 +284,12 @@ NodeHandler.register(ts.SyntaxKind.ContinueStatement, (node: ts.ContinueStatemen
 });
 
 NodeHandler.register(ts.SyntaxKind.BreakStatement, (node: ts.BreakStatement) => {
-	if (node.label) {
-		if (!ts.isBlock(node.parent))
-			throw "A break statement with a label must be in a block (i.e. curly braces)";
+	if (!node.label) return "break";
 
-		return `${NodeHandler.handle(node.label)}Broke = 1\nbreak`;
-	}
-	return "break";
+	if (!ts.isBlock(node.parent))
+		throw "A break statement with a label must be in a block (i.e. curly braces)";
+
+	return `${NodeHandler.handle(node.label)}Broke = 1\nbreak`;
 });
 
 NodeHandler.register(ts.SyntaxKind.ReturnStatement, (node: ts.ReturnStatement) => {
