@@ -165,13 +165,6 @@ export function transpileProgram(
 	const program = ts.createProgram({
 		rootNames: parsed.fileNames,
 		options: parsed.options,
-		// rootNames: [ctx.currentFilePath],
-		// options: {
-		// 	target: ts.ScriptTarget.Latest,
-		// 	noLib: true,
-		// 	types: ["@grey-ts/types"],
-		// 	verbatimModuleSyntax: true,
-		// },
 	});
 	const checker = program.getTypeChecker();
 

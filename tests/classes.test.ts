@@ -7,6 +7,10 @@ import { transpileString } from "../src/transpiler";
  * each class feature becomes in GreyScript.
  */
 describe("Classes", () => {
+	test("Class instantiation", () => {
+		expect(transpileString("class Empty {}; const empty = new Empty()")).toMatchSnapshot();
+	});
+
 	test("Class with constructor", () => {
 		expect(
 			transpileString("class Point { constructor(x, y) { this.x = x; this.y = y } }"),

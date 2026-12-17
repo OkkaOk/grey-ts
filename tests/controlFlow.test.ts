@@ -52,9 +52,40 @@ describe("Control flow", () => {
 		expect(transpileString("while (true) { break }")).toMatchSnapshot();
 	});
 
-	test("Labeled break", () => {
-		const input =
-			"arr = [1,2,3]; outer: for (const item of arr) { if (item === 0) { break outer; }; console.log(item) }";
+	test("Nested For loop with labeled break", () => {
+		const input = `
+		outer: for (let i = 0; i < 3; i++) {
+			for (let j = 0; j < 3; j++) {
+				if (j === 2) { continue outer };
+				console.log(i, j)
+			}
+		}`;
+		expect(transpileString(input)).toMatchSnapshot();
+	});
+
+	test("Nested For loop with labeled break", () => {
+		const input = `
+		const arr = [1,2,3];
+		outer: for (const item of arr) {
+			for (let i = 0; i < 5; i++) {
+				if (item === 2 && i === 3) { break outer; };
+				console.log(item, i)
+			}
+		}`;
+		expect(transpileString(input)).toMatchSnapshot();
+	});
+
+	test("Triple nested For loop with labeled break", () => {
+		const input = `
+		outer: for (let i = 0; i < 3; i++) {
+			inner: for (let j = 0; j < 3; j++) {
+				for (let k = 0; k < 3; k++) {
+					console.log(i, j, k);
+					if (j === 2) { break inner; }
+					if (i === 1 && j === 1 && k === 1) { break outer; }
+				}
+			}
+		}`;
 		expect(transpileString(input)).toMatchSnapshot();
 	});
 

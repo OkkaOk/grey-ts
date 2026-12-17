@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { transpileString } from "../src/transpiler";
-import { arrayMethodCases } from "./cases/arrayMethods";
 
 describe("Arrays", () => {
-	for (const c of arrayMethodCases) {
-		test(c.name, () => expect(transpileString(c.input)).toEqual(c.expected));
-	}
-
 	// Methods needing injected polyfills: recorded as snapshots (`bun test -u`).
+	test("Array.length transforms into len", () => {
+		expect(transpileString("const myArrLen = [1,2,3].length")).toMatchSnapshot();
+	});
+
+	test("Array.push injects the list.push shim", () => {
+		expect(transpileString("const myArr = [1,2,3]; myArr.push(1)")).toMatchSnapshot();
+	});
 
 	test("Array.concat injects the list.concat shim", () => {
 		expect(transpileString("const myArr = [1,2,3].concat([4,5,6], 7)")).toMatchSnapshot();

@@ -1,5 +1,13 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`Classes Class instantiation 1`] = `
+"Empty = {}
+Empty.constructor = function
+	return self
+end function
+empty = (new Empty).constructor"
+`;
+
 exports[`Classes Class with constructor 1`] = `
 "Point = {}
 Point.constructor = function(x, y)

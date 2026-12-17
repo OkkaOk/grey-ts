@@ -103,11 +103,15 @@ end function
 arr = [1, 2, 3]
 outerBroke = 0
 for item in arr
-	if item == 0 then
-		outerBroke = 1
-		break
-	end if
-	console.log([item])
+	i = 0
+	while i < 5
+		if item == 2 and i == 3 then
+			outerBroke = 1
+			break
+		end if
+		console.log([item, i])
+		i = i + 1
+	end while
 	if outerBroke then break
 end for"
 `;
@@ -141,5 +145,90 @@ while i < 10
 	console.log([i])
 	i = i + 1
 	state_0 = 1
+end while"
+`;
+
+exports[`Control flow Nested For loop with labeled break 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+outerBroke = 0
+outerContinued = 0
+i = 0
+while i < 3
+	state_0 = 1
+	j = 0
+	while j < 3
+		if not state_0 then
+			j = j + 1
+			if not j < 3 then break
+		end if
+		state_0 = 0
+		if j == 2 then
+			outerContinued = 1
+			break
+		end if
+		console.log([i, j])
+		j = j + 1
+		state_0 = 1
+	end while
+	if outerBroke then break
+	outerContinued = 0
+	i = i + 1
+end while"
+`;
+
+exports[`Control flow Nested For loop with labeled break 2`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+arr = [1, 2, 3]
+outerBroke = 0
+for item in arr
+	i = 0
+	while i < 5
+		if item == 2 and i == 3 then
+			outerBroke = 1
+			break
+		end if
+		console.log([item, i])
+		i = i + 1
+	end while
+	if outerBroke then break
+end for"
+`;
+
+exports[`Control flow Triple nested For loop with labeled break 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+outerBroke = 0
+i = 0
+while i < 3
+	innerBroke = 0
+	j = 0
+	while j < 3
+		k = 0
+		while k < 3
+			console.log([i, j, k])
+			if j == 2 then
+				innerBroke = 1
+				break
+			end if
+			if i == 1 and j == 1 and k == 1 then
+				outerBroke = 1
+				break
+			end if
+			k = k + 1
+		end while
+		if innerBroke then break
+		if outerBroke then break
+		j = j + 1
+	end while
+	if outerBroke then break
+	i = i + 1
 end while"
 `;

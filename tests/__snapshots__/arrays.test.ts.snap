@@ -1,5 +1,18 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`Arrays Array.length transforms into len 1`] = `"myArrLen = [1, 2, 3].len"`;
+
+exports[`Arrays Array.push injects the list.push shim 1`] = `
+"list.push_many = function(items)
+	for item in items[:]
+		self.push(@item)
+	end for
+	return self.len
+end function
+myArr = [1, 2, 3]
+myArr.push_many([1])"
+`;
+
 exports[`Arrays Array.concat injects the list.concat shim 1`] = `
 "list.concat = function(items)
 	out = self[0:]
