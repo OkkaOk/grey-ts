@@ -7,6 +7,58 @@ function handleVariableDeclaration(
 	node: ts.VariableDeclaration | ts.PropertyDeclaration,
 	ctx: TranspileContext,
 ): string {
+	let right = node.initializer ? NodeHandler.handle(node.initializer) || "null" : "null";
+	if (right !== "null" && nodeIsFunctionReference(node.initializer!, ctx)) {
+		right = asRef(right);
+	}
+
+	if (ts.isArrayBindingPattern(node.name)) {
+		const pattern = node.name;
+
+		const outDeclarations: string[] = [];
+		for (let i = 0; i < pattern.elements.length; i++) {
+			const element = pattern.elements[i]!;
+			if (ts.isOmittedExpression(element)) continue;
+
+			const name = NodeHandler.handle(element);
+			if (!name || name === "null") continue;
+
+			if (element.dotDotDotToken) {
+				outDeclarations.push(`${name} = ${right}[${i}:]`);
+				continue;
+			}
+
+			outDeclarations.push(`${name} = ${right}[${i}]`);
+		}
+
+		return outDeclarations.join("\n");
+	} else if (ts.isObjectBindingPattern(node.name)) {
+		const pattern = node.name;
+
+		const outDeclarations: string[] = [];
+		for (let i = 0; i < pattern.elements.length; i++) {
+			const element = pattern.elements[i]!;
+
+			const name = NodeHandler.handle(element);
+			if (!name || name === "null") continue;
+
+			if (element.propertyName) {
+				const propertyName = NodeHandler.handle(element.propertyName);
+				outDeclarations.push(`${name} = ${right}.${propertyName}`);
+				continue;
+			}
+
+			if (element.dotDotDotToken) {
+				// We could just push name = right, that would give it the whole object, which
+				// differs from JS/TS as it only gives the remaining properties.
+				throw "Rest properties are not allowed in object destructuring.";
+			}
+
+			outDeclarations.push(`${name} = ${right}.${name}`);
+		}
+		return outDeclarations.join("\n");
+	}
+
 	const left = NodeHandler.handle(node.name);
 	const initializerType = node.initializer
 		? ctx.checkerCaches.getType(node.initializer)
@@ -21,11 +73,6 @@ function handleVariableDeclaration(
 		console.warn(
 			`You shouldn't initialize '${left}' with an Array or an Object because in GreyScript, every instantiation refers to the same '${left}' variable.\nInitialize them in the constructor instead`,
 		);
-	}
-
-	let right = node.initializer ? NodeHandler.handle(node.initializer) || "null" : "null";
-	if (right !== "null" && nodeIsFunctionReference(node.initializer!, ctx)) {
-		right = asRef(right);
 	}
 
 	return `${left} = ${right}`;
