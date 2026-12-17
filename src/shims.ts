@@ -305,6 +305,10 @@ export const globalObjects: Record<string, string> = {
 export const utilFunctions = {
 	get_property: [
 		"get_property = function(obj, key)",
+		'	if typeof(@obj) == "function" then',
+		"		if not funcRef.hasIndex(key) then return null",
+		"		return @funcRef[key]",
+		"	end if",
 		"	if not obj then return null",
 		"	if obj.hasIndex(key) then return obj[key]",
 		// "	if obj isa list and list.hasIndex(key) then return obj[key]",

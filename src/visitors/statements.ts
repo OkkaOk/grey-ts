@@ -152,6 +152,8 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement, ctx) =>
 		`end while`,
 	].join("\n");
 
+	ctx.stateCounter++;
+
 	return output;
 });
 
