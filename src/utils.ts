@@ -265,25 +265,46 @@ export function valueIsBeingAssignedToNode(node: ts.Node): boolean {
 	return !!assignAncestor;
 }
 
-export function startNodeTimer(name: string, ctx: TranspileContext) {
+export function startNodeTimer(nodeOrName: string | ts.Node, ctx: TranspileContext) {
 	// Timings are printed on verbose only
 	if (!ctx.options.verbose) return;
 
-	ctx.nodeTimerTimeStamps.set(name, performance.now());
+	if (typeof nodeOrName !== "string") {
+		nodeOrName = `${ts.SyntaxKind[nodeOrName.kind]}`;
+	}
+
+	if (!ctx.nodeTimerTimeStamps.has(nodeOrName)) {
+		ctx.nodeTimerTimeStamps.set(nodeOrName, []);
+	}
+
+	const timeStamps = ctx.nodeTimerTimeStamps.get(nodeOrName)!;
+	timeStamps.push(performance.now());
 }
 
-export function stopNodeTimer(name: string, ctx: TranspileContext) {
+export function stopNodeTimer(nodeOrName: string | ts.Node, ctx: TranspileContext) {
 	// Timings are printed on verbose only
 	if (!ctx.options.verbose) return;
 
-	const startTime = ctx.nodeTimerTimeStamps.get(name);
-	if (!startTime) {
-		console.error(`There is no start time for '${name}' timer`);
+	if (typeof nodeOrName !== "string") {
+		nodeOrName = `${ts.SyntaxKind[nodeOrName.kind]}`;
+	}
+
+	const timeStamps = ctx.nodeTimerTimeStamps.get(nodeOrName);
+	if (!timeStamps?.length) {
+		console.error(`There is no start time for '${nodeOrName}' timer`);
 		return;
 	}
 
-	const totalTime = ctx.nodeTimings.get(name) ?? 0;
-	ctx.nodeTimings.set(name, totalTime + performance.now() - startTime);
+	const startTime = timeStamps.pop()!;
+
+	// This timer was inside another timer with a same name (i.e. nested if, function, etc)
+	// To not duplicate the times we return
+	if (timeStamps.length) return;
+
+	const timeTaken = performance.now() - startTime;
+
+	const totalTime = ctx.nodeTimings.get(nodeOrName) ?? 0;
+	ctx.nodeTimings.set(nodeOrName, totalTime + timeTaken);
 }
 
 export function createAnonFunction(

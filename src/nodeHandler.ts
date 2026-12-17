@@ -20,7 +20,7 @@ export class NodeHandler {
 	}
 
 	static handle(node: ts.Node): string {
-		startNodeTimer(ts.SyntaxKind[node.kind], this.transpileContext);
+		startNodeTimer(node, this.transpileContext);
 
 		const handler = this.handlers.get(node.kind);
 		if (!handler) {
@@ -36,7 +36,7 @@ export class NodeHandler {
 			const result = handler(node, this.transpileContext);
 
 			if (this.transpileContext.options.verbose /*&& node.getChildCount() === 0*/) {
-				stopNodeTimer(ts.SyntaxKind[node.kind], this.transpileContext);
+				stopNodeTimer(node, this.transpileContext);
 			}
 
 			const extra = this.transpileContext.extraOutput.get(node);

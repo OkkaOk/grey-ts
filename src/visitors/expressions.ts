@@ -8,8 +8,6 @@ import {
 	callUtilFunction,
 	getOperatorToken,
 	nodeIsFunctionReference,
-	startNodeTimer,
-	stopNodeTimer,
 	transformString,
 } from "../utils";
 
@@ -138,9 +136,7 @@ function handleCallArgs(
 }
 
 NodeHandler.register(ts.SyntaxKind.CallExpression, (node: ts.CallExpression, ctx) => {
-	startNodeTimer("CallExpression.handleCallArgs", ctx);
 	const args = handleCallArgs(node, ctx);
-	stopNodeTimer("CallExpression.handleCallArgs", ctx);
 
 	const name = NodeHandler.handle(node.expression);
 	const type = ctx.checkerCaches.getType(node.expression);

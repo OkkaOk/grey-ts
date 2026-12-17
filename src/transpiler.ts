@@ -48,7 +48,7 @@ export type TranspileContext = {
 	stateCounter: number;
 
 	nodeTimings: Map<string, number>;
-	nodeTimerTimeStamps: Map<string, number>;
+	nodeTimerTimeStamps: Map<string, number[]>;
 
 	utilitiesToInsert: Map<string, string>;
 	anonFunctionsCreated: number;
