@@ -14,7 +14,17 @@ describe("Binding patterns", () => {
 		);
 	});
 
-	// Cases with console shims injected: snapshots (`bun test -u`).
+	test("Array destructuring variable declaration", () => {
+		expect(transpileString("const arr = [1,2,3,4]; const [a,,b,...c] = arr;")).toMatchSnapshot();
+	});
+
+	test("Object destructuring variable declaration", () => {
+		expect(
+			transpileString(
+				"const myObj = { a: 1, b: 2, c: 3, d: 4 }; const { a, b, c: newName } = myObj;",
+			),
+		).toMatchSnapshot();
+	});
 
 	test("ArrayBindingPattern as parameter", () => {
 		const input =
