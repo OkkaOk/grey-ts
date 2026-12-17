@@ -191,7 +191,7 @@ NodeHandler.register(ts.SyntaxKind.ReturnStatement, (node: ts.ReturnStatement) =
 		// We're inside a constructor, but not inside an inner function
 		if (
 			ts.findAncestor(node, (n) => ts.isConstructorDeclaration(n)) &&
-			!ts.findAncestor(node, (n) => ts.isFunctionLike(n))
+			!ts.findAncestor(node, (n) => ts.isFunctionLike(n) && !ts.isConstructorDeclaration(n))
 		) {
 			return "return self";
 		}

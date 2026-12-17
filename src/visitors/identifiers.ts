@@ -10,7 +10,10 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 
 	if (ts.isPropertyAccessExpression(node.parent) && node === node.parent.name) {
 		name = replaceIdentifier(name, ctx.checkerCaches.getType(node.parent.expression), ctx, name);
-	} else if (apiCandidateNames.has(name) || ts.isPropertyAccessExpression(node.parent) && node === node.parent.expression) {
+	} else if (
+		apiCandidateNames.has(name) ||
+		(ts.isPropertyAccessExpression(node.parent) && node === node.parent.expression)
+	) {
 		const type = ctx.checkerCaches.getType(node);
 
 		name = replaceIdentifier(node.text, type, ctx);

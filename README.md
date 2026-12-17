@@ -10,6 +10,7 @@ Things that only exist in TypeScript but not GreyScript are injected as shims. S
 ## Quick start (recommended)
 
 Use the [grey-ts-template](https://github.com/OkkaOk/grey-ts-template) repository for the cleanest start:
+
 ```bash
 git clone https://github.com/OkkaOk/grey-ts-template my-project
 cd my-project
@@ -37,14 +38,14 @@ bunx greyts transpile src/main.ts         # bun
 
 ### CLI options
 
-| Flag | Description |
-|---|---|
-| `-p, --print` | Print the output instead of writing files (handy for previews) |
-| `-o, --out-dir <dir>` | Output directory (default: `<project root>/out`) |
+| Flag                    | Description                                                           |
+| ----------------------- | --------------------------------------------------------------------- |
+| `-p, --print`           | Print the output instead of writing files (handy for previews)        |
+| `-o, --out-dir <dir>`   | Output directory (default: `<project root>/out`)                      |
 | `-n, --name <basename>` | Override the output file basename (defaults to the entry file's name) |
-| `--verbose` | Print timing and diagnostics |
-| `--ast` | Print the parsed AST |
-| `-h, --help` | Show help |
+| `--verbose`             | Print timing and diagnostics                                          |
+| `--ast`                 | Print the parsed AST                                                  |
+| `-h, --help`            | Show help                                                             |
 
 Only one entry file is supported from which imports are followed automatically.
 
@@ -55,7 +56,7 @@ Transpiling writes `.src` files to the output directory. GreyHack caps a script 
 ```ts
 // src/main.ts
 function greet(name: string): string {
-    return `Hello, ${name}!`;
+	return `Hello, ${name}!`;
 }
 
 console.log(greet("world"));
@@ -115,9 +116,16 @@ const chunks = splitIntoFiles(statements); // ≤155k chars each
 ```bash
 bun install          # install dependencies
 bun test             # run the test suite
+bun test -u          # update recorded golden snapshots after intentional output changes
 bun run src/index.ts transpile path/to/file.ts   # run the CLI from source
 bun run build        # format, test, and bundle to dist/
 ```
+
+Tests live in `tests/`, one file per feature area. Mechanical transforms with
+deterministic output are table-driven: add a case to the matching file in
+`tests/cases/` (the case list is the coverage). Cases whose output injects shim
+or helper preambles are recorded as golden snapshots in `tests/__snapshots__/`
+(commit them; refresh with `bun test -u`).
 
 ## Links
 

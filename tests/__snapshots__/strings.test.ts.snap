@@ -1,0 +1,55 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Strings String.startsWith injects the prototype shim 1`] = `
+"string.startsWith = function(search, pos = 0)
+	if pos < 0 then pos = 0
+	return self.indexOf(search) == pos
+end function
+starts = "hello".startsWith("he")"
+`;
+
+exports[`Strings String.endsWith injects the prototype shim 1`] = `
+"string.endsWith = function(search, pos = null)
+	if pos == null then pos = self.len
+	if pos < 0 then pos = 0
+	return self.indexOf(search) + search.len == pos
+end function
+ends = "hello".endsWith("lo")"
+`;
+
+exports[`Strings String.repeat injects repeatSelf 1`] = `
+"string.repeatSelf = function(count = 0)
+	return self * count
+end function
+rep = "ab".repeatSelf(3)"
+`;
+
+exports[`Strings String.includes injects the prototype shim 1`] = `
+"string.includes = function(search, pos = 0)
+	index = self.indexOf(search)
+	if index == null then return 0
+	if pos < 0 then pos = 0
+	return index >= pos
+end function
+has = "hello".includes("ell")"
+`;
+
+exports[`Strings String.trimStart injects the prototype shim 1`] = `
+"string.trimStart = function()
+	return self.replace("^\\s+", "")
+end function
+trimmed = "  hi".trimStart"
+`;
+
+exports[`Strings String.trimEnd injects the prototype shim 1`] = `
+"string.trimEnd = function()
+	return self.replace("\\s+$", "")
+end function
+trimmed = "hi  ".trimEnd"
+`;
+
+exports[`Strings String prototype modification 1`] = `
+"string.bold = function
+	return "<b>" + self + "</b>"
+end function"
+`;

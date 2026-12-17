@@ -30,7 +30,7 @@ export type TranspileContext = {
 	namedImports: Record<string, Record<string, string>>;
 	visitedFiles: Set<string>;
 	output: string[];
-	extraOutput: Map<ts.Node, { before: string[]; after: string[]; }>;
+	extraOutput: Map<ts.Node, { before: string[]; after: string[] }>;
 	/** Should the element/property access be forced to use get_property */
 	forceSafeAccess?: boolean;
 	/** Should the identifier be forced to use outer. prefix */

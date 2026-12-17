@@ -1,0 +1,122 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Classes Class with constructor 1`] = `
+"Point = {}
+Point.constructor = function(x, y)
+	self.x = x
+	self.y = y
+	return self
+end function"
+`;
+
+exports[`Classes Class with methods (this becomes self) 1`] = `
+"Point = {}
+Point.constructor = function(x)
+	self.x = x
+	return self
+end function
+Point.getX = function
+	return self.x
+end function"
+`;
+
+exports[`Classes Class with parameter properties 1`] = `
+"Point = {}
+Point.constructor = function(x, y)
+	self.x = x
+	self.y = y
+
+	return self
+end function"
+`;
+
+exports[`Classes Class with getters and setters 1`] = `
+"Point = {}
+Point.constructor = function(x)
+	self.x = x
+	return self
+end function
+Point.value = function
+	return self.x
+end function
+Point.set_value = function(v)
+	self.x = v
+end function"
+`;
+
+exports[`Classes Class with property declaration 1`] = `
+"Point = {}
+Point.constructor = function(x)
+	self.x = x
+	return self
+end function
+Point.count = 0"
+`;
+
+exports[`Classes Class with default constructor 1`] = `
+"Point = {}
+Point.x = 0
+Point.constructor = function
+	return self
+end function"
+`;
+
+exports[`Classes Class extending another class 1`] = `
+"A = {}
+A.constructor = function
+	return self
+end function
+B = new A
+B.constructor = function
+	return self
+end function"
+`;
+
+exports[`Classes Class method calling another method 1`] = `
+"Point = {}
+Point.constructor = function(x)
+	self.x = x
+	return self
+end function
+Point.double = function
+	return self.x * 2
+end function"
+`;
+
+exports[`Classes Constructor with bare return becomes return self 1`] = `
+"Point = {}
+Point.constructor = function
+	return self
+end function"
+`;
+
+exports[`Classes Setter with += operator 1`] = `
+"Box = {}
+Box.constructor = function
+	self._v = 0
+	return self
+end function
+Box.v = function
+	return self._v
+end function
+Box.set_v = function(d)
+	self._v = self._v + d
+end function"
+`;
+
+exports[`Classes super property access 1`] = `
+"A = {}
+A.getX = function
+	return 1
+end function
+A.constructor = function
+	return self
+end function
+B = new A
+B.getX = function
+	return super.getX
+end function
+B.constructor = function
+	return self
+end function"
+`;

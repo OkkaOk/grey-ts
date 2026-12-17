@@ -209,7 +209,11 @@ export function findProjectRoot(dir: string, fileToSearch = "package.json"): str
 	return dir;
 }
 
-export function callUtilFunction(functionName: keyof typeof utilFunctions, ctx: TranspileContext, ...params: string[]) {
+export function callUtilFunction(
+	functionName: keyof typeof utilFunctions,
+	ctx: TranspileContext,
+	...params: string[]
+) {
 	ctx.utilitiesToInsert.set(functionName, utilFunctions[functionName]);
 	return `${functionName}(${params.join(", ")})`;
 }
@@ -282,7 +286,12 @@ export function stopNodeTimer(name: string, ctx: TranspileContext) {
 	ctx.nodeTimings.set(name, totalTime + performance.now() - startTime);
 }
 
-export function createAnonFunction(body: string, params: string[], ctx: TranspileContext, insertToUtils = true) {
+export function createAnonFunction(
+	body: string,
+	params: string[],
+	ctx: TranspileContext,
+	insertToUtils = true,
+) {
 	// Makes sure that there are at least 3 parameters
 	// Don't really remember why we need it like this other than if you call
 	// a function in greyscript and you have too many parameters, it throws/chrashes.

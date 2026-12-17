@@ -31,7 +31,9 @@
 	],
 	"scripts": {
 		"prepare": "bun run build",
-		"build": "bun run biome format --write && bun test --only-failures && bun run scripts/build.ts"
+		"build": "bun run biome format --write && bun test --only-failures && bun run scripts/build.ts",
+		"test": "bun test",
+		"test:update": "bun test -u"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",

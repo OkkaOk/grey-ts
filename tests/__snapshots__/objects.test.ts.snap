@@ -1,0 +1,143 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Objects Object with spread 1`] = `
+"assign_objects = function(target, source1, source2, source3)
+	assign_to_list = function(target, source)
+		if source isa list then
+			for i in range(0, source.len - 1, 1)
+				if target.len <= i then target.push(null)
+				target[i] = source[i]
+			end for
+		else if source isa map then
+			for item in source
+				key = str(item.key).to_int
+				if key isa number then target[key] = item.value
+			end for
+		end if
+		return target
+	end function
+	counter = 0
+	assign_object = function(target, source)
+		if target isa list then return assign_to_list(target, source)
+		if source isa list then
+			for i in range(0, source.len - 1, 1)
+				target[str(i)] = source[i]
+			end for
+		else if source isa map then
+			for item in source
+				target[item.key] = item.value
+			end for
+		else
+			target[str(outer.counter)] = source
+			outer.counter = outer.counter + 1
+		end if
+	end function
+	if source1 isa list then
+		if target isa list then return assign_to_list(target, source1)
+		for source in source1
+			assign_object(target, source)
+		end for
+		return target
+	end if
+	if source1 then assign_object(target, source1)
+	if source2 then assign_object(target, source2)
+	if source3 then assign_object(target, source3)
+	return target
+end function
+base = { "a": 1 }
+obj = assign_objects(base, [{ "b": 2 }])"
+`;
+
+exports[`Objects Object with spread of array literal 1`] = `
+"assign_objects = function(target, source1, source2, source3)
+	assign_to_list = function(target, source)
+		if source isa list then
+			for i in range(0, source.len - 1, 1)
+				if target.len <= i then target.push(null)
+				target[i] = source[i]
+			end for
+		else if source isa map then
+			for item in source
+				key = str(item.key).to_int
+				if key isa number then target[key] = item.value
+			end for
+		end if
+		return target
+	end function
+	counter = 0
+	assign_object = function(target, source)
+		if target isa list then return assign_to_list(target, source)
+		if source isa list then
+			for i in range(0, source.len - 1, 1)
+				target[str(i)] = source[i]
+			end for
+		else if source isa map then
+			for item in source
+				target[item.key] = item.value
+			end for
+		else
+			target[str(outer.counter)] = source
+			outer.counter = outer.counter + 1
+		end if
+	end function
+	if source1 isa list then
+		if target isa list then return assign_to_list(target, source1)
+		for source in source1
+			assign_object(target, source)
+		end for
+		return target
+	end if
+	if source1 then assign_object(target, source1)
+	if source2 then assign_object(target, source2)
+	if source3 then assign_object(target, source3)
+	return target
+end function
+obj = assign_objects(assign_objects({}, [1, 2]), [{ "b": 3, "c": 4 }, [3, 4]])"
+`;
+
+exports[`Objects Object.assign injects the assign_objects helper 1`] = `
+"assign_objects = function(target, source1, source2, source3)
+	assign_to_list = function(target, source)
+		if source isa list then
+			for i in range(0, source.len - 1, 1)
+				if target.len <= i then target.push(null)
+				target[i] = source[i]
+			end for
+		else if source isa map then
+			for item in source
+				key = str(item.key).to_int
+				if key isa number then target[key] = item.value
+			end for
+		end if
+		return target
+	end function
+	counter = 0
+	assign_object = function(target, source)
+		if target isa list then return assign_to_list(target, source)
+		if source isa list then
+			for i in range(0, source.len - 1, 1)
+				target[str(i)] = source[i]
+			end for
+		else if source isa map then
+			for item in source
+				target[item.key] = item.value
+			end for
+		else
+			target[str(outer.counter)] = source
+			outer.counter = outer.counter + 1
+		end if
+	end function
+	if source1 isa list then
+		if target isa list then return assign_to_list(target, source1)
+		for source in source1
+			assign_object(target, source)
+		end for
+		return target
+	end if
+	if source1 then assign_object(target, source1)
+	if source2 then assign_object(target, source2)
+	if source3 then assign_object(target, source3)
+	return target
+end function
+result = assign_objects(target, source)"
+`;

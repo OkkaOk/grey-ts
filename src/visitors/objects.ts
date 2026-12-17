@@ -6,7 +6,7 @@ import {
 	callUtilFunction,
 	nodeIsFunctionReference,
 	replacePropertyAccess,
-	valueIsBeingAssignedToNode
+	valueIsBeingAssignedToNode,
 } from "../utils";
 
 function shouldGetSafely(
@@ -54,7 +54,8 @@ NodeHandler.register(
 		// Next when we use lib.func() we omit the lib. so it becomes func()
 		if (ctx.namespaceImports[ctx.currentFilePath]?.has(left)) return right;
 
-		if (shouldGetSafely(node, ctx)) return callUtilFunction("get_property", ctx, left, `"${right}"`);
+		if (shouldGetSafely(node, ctx))
+			return callUtilFunction("get_property", ctx, left, `"${right}"`);
 
 		const nodeSymbol = ctx.checkerCaches.getSymbol(node);
 		const baseOutput = `${left}.${right}`;

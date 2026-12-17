@@ -1,0 +1,26 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Functions Arrow function passed to array method 1`] = `
+"list.map = function(callback)
+	index = 0
+	out = []
+	for item in self
+		out.push(callback(item, index, self))
+		index = index + 1
+	end for
+	return out
+end function
+func_0 = function(x, param1, param2)
+	return x * 2
+end function
+doubled = [1, 2, 3].map(@func_0)"
+`;
+
+exports[`Functions Function.toString 1`] = `
+"funcRef.toString = function
+	return str(@self)
+end function
+fn = function
+end function
+s = (@fn).toString"
+`;

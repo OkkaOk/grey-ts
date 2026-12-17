@@ -1,0 +1,74 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Global objects console.log with multiple args 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+console.log(["a", "b"])"
+`;
+
+exports[`Global objects Math.PI 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+pi = Math.PI"
+`;
+
+exports[`Global objects Math.abs 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+v = Math.abs(-5)"
+`;
+
+exports[`Global objects Math.ceil 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+v = Math.ceil(1.2)"
+`;
+
+exports[`Global objects console.clear 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+console.clear"
+`;

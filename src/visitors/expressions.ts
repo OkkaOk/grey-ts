@@ -10,7 +10,7 @@ import {
 	nodeIsFunctionReference,
 	startNodeTimer,
 	stopNodeTimer,
-	transformString
+	transformString,
 } from "../utils";
 
 /** Check if the last parameter is a rest parameter */
@@ -33,7 +33,7 @@ function handleCallArgs(
 	const args = callNode.arguments;
 	if (!args?.length) return [];
 
-	type RestItem = { text: string; fromSpread: boolean; };
+	type RestItem = { text: string; fromSpread: boolean };
 
 	const result: string[] = [];
 	const restItems: RestItem[] = [];

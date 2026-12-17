@@ -1,0 +1,145 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Control flow For loop 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+i = 0
+while i < 10
+	console.log([i])
+	i = i + 1
+end while"
+`;
+
+exports[`Control flow For-of loop 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+for item in arr
+	console.log([item])
+end for"
+`;
+
+exports[`Control flow For-in loop 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+for key in obj.indexes
+	console.log([key])
+end for"
+`;
+
+exports[`Control flow While loop 1`] = `
+"while cond
+	doSomething
+end while"
+`;
+
+exports[`Control flow Do-while loop 1`] = `
+"did_once = 0
+while not did_once or cond
+	did_once = 1
+	doSomething
+end while"
+`;
+
+exports[`Control flow If-else statement 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+x = 0
+if x > 0 then
+	console.log(["positive"])
+else
+	console.log(["negative"])
+end if"
+`;
+
+exports[`Control flow If statement without braces 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+x = 5
+if x > 0 then console.log(["positive"])"
+`;
+
+exports[`Control flow If-else if-else chain 1`] = `
+"if x > 0 then
+	a
+else if x < 0 then
+	b
+else
+	c
+end if"
+`;
+
+exports[`Control flow Continue statement 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+for item in arr
+	if item == 0 then continue
+	console.log([item])
+end for"
+`;
+
+exports[`Control flow Break statement 1`] = `
+"while 1
+	break
+end while"
+`;
+
+exports[`Control flow Labeled break 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+arr = [1, 2, 3]
+outerBroke = 0
+for item in arr
+	if item == 0 then
+		outerBroke = 1
+		break
+	end if
+	console.log([item])
+	if outerBroke then break
+end for"
+`;
+
+exports[`Control flow Return statement with expression 1`] = `
+"test = function
+	return 42
+end function"
+`;
+
+exports[`Control flow Return statement without expression 1`] = `
+"test = function
+	return
+end function"
+`;
+
+exports[`Control flow For loop with continue 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+state_0 = 1
+i = 0
+while i < 10
+	if not state_0 then
+		i = i + 1
+		if not i < 10 then break
+	end if
+	state_0 = 0
+	if i == 5 then continue
+	console.log([i])
+	i = i + 1
+	state_0 = 1
+end while"
+`;

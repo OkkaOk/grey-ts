@@ -12,7 +12,7 @@ interface PartialFunctionNode {
 export function handleFunctionBodyAndParams(
 	node: PartialFunctionNode,
 	ctx: TranspileContext,
-): { params: string[]; body: string; functionOutput: string; } {
+): { params: string[]; body: string; functionOutput: string } {
 	const oldBindingElements = Object.keys(ctx.bindingElements);
 	const params = node.parameters.map((param) => NodeHandler.handle(param));
 	const newBindingElements = Object.keys(ctx.bindingElements).filter(

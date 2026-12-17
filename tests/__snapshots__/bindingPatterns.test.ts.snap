@@ -1,0 +1,21 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Binding patterns ArrayBindingPattern as parameter 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+process = function(_arr)
+	console.log([_arr[0], _arr[1], _arr[2:]])
+end function"
+`;
+
+exports[`Binding patterns ObjectBindingPattern as parameter 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+process = function(_obj)
+	console.log([_obj.age, _obj.address, _obj.name])
+end function"
+`;

@@ -1,0 +1,31 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Operators logical or injects the or_op helper 1`] = `
+"or_op = function(left, right)
+	if not @left then return @right
+	return @left
+end function
+result = or_op(1 > 2, 2 > 1)"
+`;
+
+exports[`Operators nullish coalescing injects the helper 1`] = `
+"nullish_coalescing_op = function(left, right)
+	if @left == null then return @right
+	return @left
+end function
+val = nullish_coalescing_op(maybe, "fallback")"
+`;
+
+exports[`Operators nullish coalescing assignment injects the helper 1`] = `
+"nullish_coalescing_op = function(left, right)
+	if @left == null then return @right
+	return @left
+end function
+maybe = null
+maybe = nullish_coalescing_op(maybe, 5)"
+`;
+
+exports[`Operators instanceof Array becomes isa list 1`] = `
+"x = [1, 2, 3]
+isArr = x isa list"
+`;

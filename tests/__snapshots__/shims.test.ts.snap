@@ -1,0 +1,77 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Shims Math.max 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+myMax = Math.max([6, 2, 8, 3])"
+`;
+
+exports[`Shims Math.min 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+myMin = Math.min([6, 2, 8, 3])"
+`;
+
+exports[`Shims Math.sqrt 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+root = Math.sqrt(16)"
+`;
+
+exports[`Shims Math.floor 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+floored = Math.floor(3.7)"
+`;

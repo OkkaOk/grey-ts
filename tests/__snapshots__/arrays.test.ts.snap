@@ -1,0 +1,100 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Arrays Array.concat injects the list.concat shim 1`] = `
+"list.concat = function(items)
+	out = self[0:]
+	for item in items
+		if item isa list then out = out + item else out.push(item)
+	end for
+	return out
+end function
+myArr = [1, 2, 3].concat([[4, 5, 6], 7])"
+`;
+
+exports[`Arrays Array.push uses push_many with an injected shim 1`] = `
+"list.push_many = function(items)
+	for item in items[:]
+		self.push(@item)
+	end for
+	return self.len
+end function
+[1, 2, 3].push_many([4, 5, 6])"
+`;
+
+exports[`Arrays Array.push with a single element injects the shim 1`] = `
+"list.push_many = function(items)
+	for item in items[:]
+		self.push(@item)
+	end for
+	return self.len
+end function
+arr = [1, 2]
+arr.push_many([1])"
+`;
+
+exports[`Arrays Array.filter injects an anonymous callback 1`] = `
+"func_0 = function(x, param1, param2)
+	return x % 2 == 0
+end function
+evens = arr.filter(@func_0)"
+`;
+
+exports[`Arrays Array.find injects an anonymous callback 1`] = `
+"func_0 = function(x, param1, param2)
+	return x > 2
+end function
+first = arr.find(@func_0)"
+`;
+
+exports[`Arrays Array.some injects an anonymous callback 1`] = `
+"func_0 = function(x, param1, param2)
+	return x > 2
+end function
+has = arr.some(@func_0)"
+`;
+
+exports[`Arrays Array.every injects an anonymous callback 1`] = `
+"func_0 = function(x, param1, param2)
+	return x > 0
+end function
+all = arr.every(@func_0)"
+`;
+
+exports[`Spread Array literal spread in function call 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+result = Math.max([1, 2, 3, 4, 5])"
+`;
+
+exports[`Spread Array variable spread in function call 1`] = `
+"Math = { "PI": @pi, "abs": @abs, "acos": @acos, "asin": @asin, "atan": @atan, "ceil": @ceil, "floor": @floor, "cos": @cos, "sin": @sin, "tan": @tan, "sqrt": @sqrt, "sign": @sign, "round": @round, "random": @rnd, "log": @log }
+Math.max = function(numbers)
+	curr_max = null
+	for num in numbers
+		if curr_max == null or num > curr_max then curr_max = num
+	end for
+	return curr_max
+end function
+Math.min = function(numbers)
+	curr_min = null
+	for num in numbers
+		if curr_min == null or num < curr_min then curr_min = num
+	end for
+	return curr_min
+end function
+myArr = [1, 2, 3]
+result = Math.max(myArr + [4, 5] + myArr)"
+`;

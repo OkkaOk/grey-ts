@@ -1,0 +1,37 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Type conversions Number.toFixed injects the number prototype shim 1`] = `
+"number.toFixed = function(digits = 0)
+	digits = floor(digits)
+	if digits <= 0 then return str(round(self))
+	value = self
+	value = value * (10 ^ digits)
+	value = round(value)
+	value = value / (10 ^ digits)
+	
+	str_value = str(value)
+	dot_index = str_value.indexOf(".")
+	if dot_index == null then
+		str_value = str_value + "." + ("0" * digits)
+	else if str_value[dot_index + 1:].len < digits then
+		repeat_count = digits - str_value[dot_index + 1:].len
+		str_value = str_value + ("0" * repeat_count)
+	end if
+	return str_value
+end function
+fixed = (3.14159).toFixed(2)"
+`;
+
+exports[`Type conversions Number.toString injects the number prototype shim 1`] = `
+"number.toString = function
+	return str(self)
+end function
+s = (42).toString"
+`;
+
+exports[`Type conversions isType injects the helper 1`] = `
+"is_type = function(value, type)
+	return typeof(@value) == type
+end function
+t = is_type(x, "string")"
+`;

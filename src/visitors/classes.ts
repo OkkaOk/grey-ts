@@ -57,10 +57,18 @@ NodeHandler.register(ts.SyntaxKind.Constructor, (node: ts.ConstructorDeclaration
 		}
 	}
 
+	let hasReturn = false;
+
+	node.body.forEachChild((c) => {
+		if (ts.isReturnStatement(c)) {
+			hasReturn = true;
+		}
+	});
+
 	return [
 		`constructor = function${func.params.length ? `(${func.params.join(", ")})` : ""}`,
 		...(func.body ? [func.body] : []),
-		"	return self",
+		...(hasReturn ? [] : ["	return self"]),
 		`end function`,
 	].join("\n");
 });
