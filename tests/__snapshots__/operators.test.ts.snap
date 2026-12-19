@@ -26,6 +26,8 @@ maybe = nullish_coalescing_op(maybe, 5)"
 `;
 
 exports[`Operators instanceof Array becomes isa list 1`] = `
-"x = [1, 2, 3]
+"Array = {}
+Array.prototype = list
+x = [1, 2, 3]
 isArr = x isa list"
 `;

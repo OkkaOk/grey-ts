@@ -33,36 +33,32 @@ describe("Objects", () => {
 	});
 
 	test("Object.keys", () => {
-		expect(transpileString("const keys = Object.keys(obj)")).toEqual("keys = obj.indexes");
+		expect(transpileString("const keys = Object.keys(obj)")).toMatchSnapshot();
 	});
 
 	test("Object.values", () => {
-		expect(transpileString("const values = Object.values(obj)")).toEqual("values = obj.values");
+		expect(transpileString("const values = Object.values(obj)")).toMatchSnapshot();
 	});
 
 	test("Object.hasOwn", () => {
-		expect(transpileString('const has = Object.hasOwn(obj, "key")')).toEqual(
-			'has = obj.hasIndex("key")',
-		);
+		expect(transpileString('const has = Object.hasOwn(obj, "key")')).toMatchSnapshot();
 	});
 
 	test("Object.size", () => {
-		expect(transpileString("const size = Object.size(obj)")).toEqual("size = obj.len");
+		expect(transpileString("const size = Object.size(obj)")).toMatchSnapshot();
 	});
 
 	test("Object.indexOf", () => {
-		expect(transpileString("const idx = Object.indexOf(obj, 42)")).toEqual("idx = obj.indexOf(42)");
+		expect(transpileString("const idx = Object.indexOf(obj, 42)")).toMatchSnapshot();
 	});
 
 	test("Object.remove", () => {
-		expect(transpileString('Object.remove(obj, "key")')).toEqual('obj.remove("key")');
+		expect(transpileString('Object.remove(obj, "key")')).toMatchSnapshot();
 	});
 
 	test("Object.shift", () => {
-		expect(transpileString("const first = Object.shift(obj)")).toEqual("first = obj.pull");
+		expect(transpileString("const first = Object.shift(obj)")).toMatchSnapshot();
 	});
-
-	// Spread and assign inject the huge assign_objects helper: snapshots.
 
 	test("Object with spread", () => {
 		expect(

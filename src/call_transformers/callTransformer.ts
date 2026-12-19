@@ -91,17 +91,17 @@ CallTransformer.register("GreyHack.isType", (_name, args, _node, ctx) => {
 	return callUtilFunction("is_type", ctx, args.join(", "));
 });
 
-CallTransformer.register("Boolean", (_name, args) => {
+CallTransformer.register("BooleanConstructor", (_name, args) => {
 	if (!args.length) return "0";
 	return `(not (not ${args[0]}))`;
 });
 
-CallTransformer.register("Number", (_name, args) => {
+CallTransformer.register("NumberConstructor", (_name, args) => {
 	if (!args.length) return "0";
 	return `str(${args[0]}).val`;
 });
 
-CallTransformer.register("String", (_name, args) => {
+CallTransformer.register("StringConstructor", (_name, args) => {
 	if (!args.length) return "";
 	return `str(${args[0]})`;
 });

@@ -26,19 +26,19 @@ describe("Arrays", () => {
 	// Callback methods inject an anonymous function definition: snapshots.
 
 	test("Array.filter injects an anonymous callback", () => {
-		expect(transpileString("const evens = arr.filter((x) => x % 2 === 0)")).toMatchSnapshot();
+		expect(transpileString("const evens = [1,2,3].filter((x) => x % 2 === 0)")).toMatchSnapshot();
 	});
 
 	test("Array.find injects an anonymous callback", () => {
-		expect(transpileString("const first = arr.find((x) => x > 2)")).toMatchSnapshot();
+		expect(transpileString("const first = [1,2,3].find((x) => x > 2)")).toMatchSnapshot();
 	});
 
 	test("Array.some injects an anonymous callback", () => {
-		expect(transpileString("const has = arr.some((x) => x > 2)")).toMatchSnapshot();
+		expect(transpileString("const has = [1,2,3].some((x) => x > 2)")).toMatchSnapshot();
 	});
 
 	test("Array.every injects an anonymous callback", () => {
-		expect(transpileString("const all = arr.every((x) => x > 0)")).toMatchSnapshot();
+		expect(transpileString("const all = [1,2,3].every((x) => x > 0)")).toMatchSnapshot();
 	});
 });
 

@@ -3,22 +3,20 @@ import { transpileString } from "../src/transpiler";
 
 describe("Type conversions", () => {
 	test("String()", () => {
-		expect(transpileString("const s = String(42)")).toEqual("s = str(42)");
+		expect(transpileString("const s = String(42)")).toMatchSnapshot();
 	});
 
 	test("Number()", () => {
-		expect(transpileString('const n = Number("42")')).toEqual('n = str("42").val');
+		expect(transpileString('const n = Number("42")')).toMatchSnapshot();
 	});
 
 	test("Boolean() with truthy value", () => {
-		expect(transpileString("const b = Boolean(1)")).toEqual("b = (not (not 1))");
+		expect(transpileString("const b = Boolean(1)")).toMatchSnapshot();
 	});
 
 	test("Boolean() with no args", () => {
-		expect(transpileString("const b = Boolean()")).toEqual("b = 0");
+		expect(transpileString("const b = Boolean()")).toMatchSnapshot();
 	});
-
-	// Prototype helpers and shims inject preambles: snapshots (`bun test -u`).
 
 	test("Number.toFixed injects the number prototype shim", () => {
 		expect(transpileString("const fixed = (3.14159).toFixed(2)")).toMatchSnapshot();

@@ -49,7 +49,12 @@ trimmed = "hi  ".trimEnd"
 `;
 
 exports[`Strings String prototype modification 1`] = `
-"string.bold = function
+"String = {}
+String.prototype = string
+String.constructor = function(value)
+	return str(value)
+end function
+(@String).prototype.bold = function
 	return "<b>" + self + "</b>"
 end function"
 `;

@@ -8,7 +8,14 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 	if (name === "undefined") return "null"; // No undefined in greyscript
 
 	if (ts.isPropertyAccessExpression(node.parent) && node === node.parent.name) {
-		name = replaceIdentifier(name, ctx.checkerCaches.getType(node.parent.expression), ctx, name);
+		const leftType = ctx.checkerCaches.getType(node.parent.expression);
+		const symbolFullName = leftType.symbol ? ctx.checkerCaches.fqn(leftType.symbol) : "";
+
+		if (globalObjects[symbolFullName]) {
+			ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
+		}
+
+		name = replaceIdentifier(name, leftType, ctx, name);
 	} else {
 		const type = ctx.checkerCaches.getType(node);
 
@@ -63,6 +70,12 @@ NodeHandler.register(ts.SyntaxKind.Parameter, (node: ts.ParameterDeclaration, ct
 NodeHandler.register(ts.SyntaxKind.StringLiteral, (node: ts.StringLiteral, ctx) => {
 	if (ts.isElementAccessExpression(node.parent) && node === node.parent.argumentExpression) {
 		const leftType = ctx.checkerCaches.getType(node.parent.expression);
+		const symbolFullName = leftType.symbol ? ctx.checkerCaches.fqn(leftType.symbol) : "";
+
+		if (globalObjects[symbolFullName]) {
+			ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
+		}
+
 		return `"${replaceIdentifier(node.text, leftType, ctx, node.text)}"`;
 	}
 	return `"${transformString(node.text)}"`;

@@ -1,5 +1,35 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`Type conversions String() 1`] = `
+"String = {}
+String.prototype = string
+String.constructor = function(value)
+	return str(value)
+end function
+s = str(42)"
+`;
+
+exports[`Type conversions Number() 1`] = `
+"Number = {}
+Number.prototype = number
+Number.constructor = function(value)
+	return str(value).val
+end function
+n = str("42").val"
+`;
+
+exports[`Type conversions Boolean() with truthy value 1`] = `
+"Boolean = {}
+Boolean.prototype = number
+b = (not (not 1))"
+`;
+
+exports[`Type conversions Boolean() with no args 1`] = `
+"Boolean = {}
+Boolean.prototype = number
+b = 0"
+`;
+
 exports[`Type conversions Number.toFixed injects the number prototype shim 1`] = `
 "number.toFixed = function(digits = 0)
 	digits = floor(digits)

@@ -1,5 +1,19 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`Binding patterns Array destructuring variable declaration 1`] = `
+"arr = [1, 2, 3, 4]
+a = arr[0]
+b = arr[2]
+c = arr[3:]"
+`;
+
+exports[`Binding patterns Object destructuring variable declaration 1`] = `
+"myObj = { "a": 1, "b": 2, "c": 3, "d": 4 }
+a = myObj.a
+b = myObj.b
+newName = myObj.c"
+`;
+
 exports[`Binding patterns ArrayBindingPattern as parameter 1`] = `
 "console = { "clear": @clear_screen }
 console.log = function(data)
@@ -18,18 +32,4 @@ end function
 process = function(_obj)
 	console.log([_obj.age, _obj.address, _obj.name])
 end function"
-`;
-
-exports[`Binding patterns Array destructuring variable declaration 1`] = `
-"arr = [1, 2, 3, 4]
-a = arr[0]
-b = arr[2]
-c = arr[3:]"
-`;
-
-exports[`Binding patterns Object destructuring variable declaration 1`] = `
-"myObj = { "a": 1, "b": 2, "c": 3, "d": 4 }
-a = myObj.a
-b = myObj.b
-newName = myObj.c"
 `;

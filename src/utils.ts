@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { apiNameMap, propertyAccessReplacements } from "./nameMap";
 import parseCode from "./parser";
 import { utilFunctions } from "./shims";
 import type { TranspileContext } from "./transpiler";
@@ -174,30 +173,15 @@ export function replaceIdentifier(
 	const symbol = propertyName ? type.getProperty(propertyName) : type.symbol;
 	if (!symbol) return original;
 
-	const symbolFullName = ctx.checkerCaches.fqn(symbol);
-
-	const replaceValue: string | undefined = apiNameMap[symbolFullName];
-	// console.debug(original, symbolFullName, replaceValue);
-	if (!replaceValue) return original;
-
 	// Without this for example this happens: "const oldUserInput = userInput" would turn into "@user_input = @user_input"
-	const dotIndex = symbolFullName.lastIndexOf(".");
-	const strToReplace = dotIndex !== -1 ? symbolFullName.slice(dotIndex + 1) : symbolFullName;
-	if (strToReplace !== original) return original;
+	if (symbol.name !== original) return original;
 
-	return replaceValue;
-}
-
-export function replacePropertyAccess(original: string, ctx: TranspileContext, symbol?: ts.Symbol) {
-	if (!symbol) return original;
-
-	const symbolFullName = ctx.checkerCaches.fqn(symbol);
-
-	const replaceValue: string | undefined = propertyAccessReplacements[symbolFullName];
+	const targetName = ctx.checkerCaches.getTargetName(symbol);
+	// console.log(original, symbol.name, targetName);
 	// console.debug(original, symbolFullName, replaceValue);
-	if (!replaceValue || original !== symbolFullName) return original;
+	if (!targetName) return original;
 
-	return replaceValue;
+	return targetName;
 }
 
 export function findProjectRoot(dir: string, fileToSearch = "package.json"): string {

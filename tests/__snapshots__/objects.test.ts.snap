@@ -1,5 +1,68 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`Objects Object.keys 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+keys = obj.indexes"
+`;
+
+exports[`Objects Object.values 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+values = obj.values"
+`;
+
+exports[`Objects Object.hasOwn 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+has = obj.hasIndex("key")"
+`;
+
+exports[`Objects Object.size 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+size = obj.len"
+`;
+
+exports[`Objects Object.indexOf 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+idx = obj.indexOf(42)"
+`;
+
+exports[`Objects Object.remove 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+obj.remove("key")"
+`;
+
+exports[`Objects Object.shift 1`] = `
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+first = obj.pull"
+`;
+
 exports[`Objects Object with spread 1`] = `
 "assign_objects = function(target, source1, source2, source3)
 	assign_to_list = function(target, source)
@@ -96,7 +159,12 @@ obj = assign_objects(assign_objects({}, [1, 2]), [{ "b": 3, "c": 4 }, [3, 4]])"
 `;
 
 exports[`Objects Object.assign injects the assign_objects helper 1`] = `
-"assign_objects = function(target, source1, source2, source3)
+"Object = {}
+Object.prototype = map
+Object.constructor = function(value)
+	return { typeof(value): value }
+end function
+assign_objects = function(target, source1, source2, source3)
 	assign_to_list = function(target, source)
 		if source isa list then
 			for i in range(0, source.len - 1, 1)

@@ -5,7 +5,7 @@ import {
 	asRef,
 	callUtilFunction,
 	nodeIsFunctionReference,
-	replacePropertyAccess,
+	unRef,
 	valueIsBeingAssignedToNode,
 } from "../utils";
 
@@ -57,13 +57,11 @@ NodeHandler.register(
 		if (shouldGetSafely(node, ctx))
 			return callUtilFunction("get_property", ctx, left, `"${right}"`);
 
-		const nodeSymbol = ctx.checkerCaches.getSymbol(node);
-		const baseOutput = `${left}.${right}`;
-		let output = replacePropertyAccess(baseOutput, ctx, nodeSymbol);
+		let output = `${left}.${right}`;
 
 		// Something like fn.toString()
-		if (nodeIsFunctionReference(node.expression, ctx) && output === baseOutput) {
-			output = `(@${left}).${right}`;
+		if (nodeIsFunctionReference(node.expression, ctx)) {
+			output = `(@${unRef(left)}).${right}`;
 		}
 
 		if (nodeIsFunctionReference(node, ctx)) output = asRef(output);

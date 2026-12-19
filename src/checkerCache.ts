@@ -7,6 +7,7 @@ export function createCheckerCaches(checker: ts.TypeChecker) {
 		fullyQualifiedName: new Map<ts.Symbol, string>(),
 		isFunctionReference: new WeakMap<ts.Node, boolean>(),
 		resolvedSignatures: new WeakMap<ts.Node, ts.Signature | undefined>(),
+		targetNames: new WeakMap<ts.Symbol, string | undefined>(),
 
 		getType(node: ts.Node) {
 			let type = this.typeAtLocation.get(node);
@@ -41,6 +42,21 @@ export function createCheckerCaches(checker: ts.TypeChecker) {
 			const signature = checker.getResolvedSignature(node);
 			this.resolvedSignatures.set(node, signature);
 			return signature;
+		},
+		getTargetName(symbol: ts.Symbol) {
+			if (this.targetNames.has(symbol)) {
+				return this.targetNames.get(symbol);
+			}
+
+			const targetNameTag = symbol.getJsDocTags(checker).find((tag) => tag.name === "targetName");
+			if (!targetNameTag) {
+				this.targetNames.set(symbol, undefined);
+				return undefined;
+			}
+
+			const targetName = targetNameTag.text?.map((part) => part.text).join("");
+			this.targetNames.set(symbol, targetName);
+			return targetName;
 		},
 	};
 }

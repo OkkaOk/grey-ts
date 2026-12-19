@@ -46,31 +46,64 @@ arr.push_many([1])"
 `;
 
 exports[`Arrays Array.filter injects an anonymous callback 1`] = `
-"func_0 = function(x, param1, param2)
+"list.filter = function(predicate)
+	index = 0
+	out = []
+	for item in self
+		if predicate(item, index, self) then out.push(item)
+		index = index + 1
+	end for
+	return out
+end function
+func_0 = function(x, param1, param2)
 	return x % 2 == 0
 end function
-evens = arr.filter(@func_0)"
+evens = [1, 2, 3].filter(@func_0)"
 `;
 
 exports[`Arrays Array.find injects an anonymous callback 1`] = `
-"func_0 = function(x, param1, param2)
+"list.find = function(predicate)
+	index = 0
+	for item in self
+		if predicate(item, index, self) then return item
+		index = index + 1
+	end for
+	return null
+end function
+func_0 = function(x, param1, param2)
 	return x > 2
 end function
-first = arr.find(@func_0)"
+first = [1, 2, 3].find(@func_0)"
 `;
 
 exports[`Arrays Array.some injects an anonymous callback 1`] = `
-"func_0 = function(x, param1, param2)
+"list.some = function(predicate)
+	index = 0
+	for item in self
+		if predicate(item, index, self) then return 1
+		index = index + 1
+	end for
+	return 0
+end function
+func_0 = function(x, param1, param2)
 	return x > 2
 end function
-has = arr.some(@func_0)"
+has = [1, 2, 3].some(@func_0)"
 `;
 
 exports[`Arrays Array.every injects an anonymous callback 1`] = `
-"func_0 = function(x, param1, param2)
+"list.every = function(predicate)
+	index = 0
+	for item in self
+		if not predicate(item, index, self) then return 0
+		index = index + 1
+	end for
+	return 1
+end function
+func_0 = function(x, param1, param2)
 	return x > 0
 end function
-all = arr.every(@func_0)"
+all = [1, 2, 3].every(@func_0)"
 `;
 
 exports[`Spread Array literal spread in function call 1`] = `

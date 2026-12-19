@@ -300,8 +300,31 @@ export const globalObjects: Record<string, string> = {
 		'	print(data.join(", "))',
 		"end function",
 	].join("\n"),
+	StringConstructor: [
+		"String = {}",
+		"String.prototype = string",
+		"String.constructor = function(value)",
+		"	return str(value)",
+		"end function",
+	].join("\n"),
+	NumberConstructor: [
+		"Number = {}",
+		"Number.prototype = number",
+		"Number.constructor = function(value)",
+		"	return str(value).val",
+		"end function",
+	].join("\n"),
+	ObjectConstructor: [
+		"Object = {}",
+		"Object.prototype = map",
+		"Object.constructor = function(value)",
+		"	return { typeof(value): value }", // Idk
+		"end function",
+	].join("\n"),
+	BooleanConstructor: ["Boolean = {}", "Boolean.prototype = number"].join("\n"), // No boolean in GreyScript
+	ArrayConstructor: ["Array = {}", "Array.prototype = list"].join("\n"),
+	FunctionConstructor: ["Function = {}", "Function.prototype = funcRef"].join("\n"),
 };
-
 export const utilFunctions = {
 	get_property: [
 		"get_property = function(obj, key)",
