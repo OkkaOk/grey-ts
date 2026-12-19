@@ -340,7 +340,7 @@ export const utilFunctions = {
 		// "	if obj isa number and number.hasIndex(key) then return obj[key]",
 		"	isaobj = obj",
 		'	while isaobj.hasIndex("__isa")',
-		'		isaobj = obj["__isa"]',
+		'		isaobj = isaobj["__isa"]',
 		"		if isaobj.hasIndex(key) then",
 		"			res = obj[key]",
 		'			if typeof(@res) == "function" and str(@res)[8:][1:-1].indexOf("self") == 0 then return res(obj)',
