@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import type { TranspileContext } from "../transpiler";
-import { asRef, nodeIsFunctionReference } from "../utils";
+import { asRef, callUtilFunction, nodeIsFunctionReference } from "../utils";
 
 function handleVariableDeclaration(
 	node: ts.VariableDeclaration | ts.PropertyDeclaration,
@@ -35,7 +35,7 @@ function handleVariableDeclaration(
 	} else if (ts.isObjectBindingPattern(node.name)) {
 		const pattern = node.name;
 
-		const outDeclarations: string[] = [];
+		const outDeclarations: Record<string, string> = {};
 		for (let i = 0; i < pattern.elements.length; i++) {
 			const element = pattern.elements[i]!;
 
@@ -44,19 +44,27 @@ function handleVariableDeclaration(
 
 			if (element.propertyName) {
 				const propertyName = NodeHandler.handle(element.propertyName);
-				outDeclarations.push(`${name} = ${right}.${propertyName}`);
+				outDeclarations[name] = `${right}.${propertyName}`;
 				continue;
 			}
 
 			if (element.dotDotDotToken) {
-				// We could just push name = right, that would give it the whole object, which
-				// differs from JS/TS as it only gives the remaining properties.
-				throw "Rest properties are not allowed in object destructuring.";
+				const keyArray = Object.keys(outDeclarations).map((key) => `"${key}"`);
+				outDeclarations[name] = callUtilFunction(
+					"object_rest",
+					ctx,
+					right,
+					`[${keyArray.join(", ")}]`,
+				);
+				break;
 			}
 
-			outDeclarations.push(`${name} = ${right}.${name}`);
+			outDeclarations[name] = `${right}.${name}`;
 		}
-		return outDeclarations.join("\n");
+
+		return Object.entries(outDeclarations)
+			.map(([name, value]) => `${name} = ${value}`)
+			.join("\n");
 	}
 
 	const left = NodeHandler.handle(node.name);

@@ -402,4 +402,16 @@ export const utilFunctions = {
 	is_type: "is_type = function(value, type)\n\treturn typeof(@value) == type\nend function",
 	conditional_expr:
 		"conditional_expr = function(cond, when_true, when_false)\n\tif cond then return @when_true\n\treturn @when_false\nend function",
+	object_rest: [
+		"object_rest = function(source, keys_to_remove)",
+		"	shallow_copy = {}",
+		"	for k in source.indexes",
+		"		shallow_copy[k] = source[k]",
+		"	end for",
+		"	for key in keys_to_remove",
+		"		shallow_copy.remove(key)",
+		"	end for",
+		"	return shallow_copy",
+		"end function",
+	].join("\n"),
 };

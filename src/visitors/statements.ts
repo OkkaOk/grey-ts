@@ -373,7 +373,6 @@ NodeHandler.register<ts.LabeledStatement>(ts.SyntaxKind.LabeledStatement, (node)
 	return [...lines, NodeHandler.handle(node.statement)].join("\n");
 });
 
-// TODO: Try to figure out these 3 sometime
 NodeHandler.register<ts.TryStatement>(ts.SyntaxKind.TryStatement, () => {
 	throw "Try/Catch statements are currently not supported";
 });
