@@ -33,7 +33,9 @@ export function handleBindingPatternDestructuring(
 		}
 
 		if (!ts.isIdentifier(element.name)) {
-			const from = `${destructuringFrom}.${property}`;
+			const from = isArrayBinding
+				? `${destructuringFrom}[${i}]`
+				: `${destructuringFrom}.${property}`;
 			handleBindingPatternDestructuring(element.name, ctx, from, outDeclarations);
 			outDeclarations.internal[property] = "";
 			continue;
@@ -41,7 +43,7 @@ export function handleBindingPatternDestructuring(
 
 		if (element.initializer) {
 			const nullishLeft = isArrayBinding
-				? `${destructuringFrom}[${i}]`
+				? callUtilFunction("get_property", ctx, destructuringFrom, `${i}`)
 				: callUtilFunction("get_property", ctx, destructuringFrom, `"${property}"`);
 
 			const nullishCoalescing = callUtilFunction(
@@ -72,7 +74,7 @@ export function handleBindingPatternDestructuring(
 
 		outDeclarations.internal[name] = isArrayBinding
 			? `${destructuringFrom}[${i}]`
-			: [destructuringFrom, property].filter((s) => !!s).join(".");
+			: `${destructuringFrom}.${property}`;
 	}
 
 	if (previousDeclarations) previousDeclarations.external = outDeclarations;

@@ -112,3 +112,65 @@ process = function(_param0, _param1)
 	console.log([age2, name2])
 end function"
 `;
+
+exports[`Binding patterns Recursive array destructuring 1`] = `
+"get_property = function(obj, key)
+	if typeof(@obj) == "function" then
+		if not funcRef.hasIndex(key) then return null
+		return @funcRef[key]
+	end if
+	if not obj then return null
+	if obj.hasIndex(key) then return obj[key]
+	isaobj = obj
+	while isaobj.hasIndex("__isa")
+		isaobj = isaobj["__isa"]
+		if isaobj.hasIndex(key) then
+			res = obj[key]
+			if typeof(@res) == "function" and str(@res)[8:][1:-1].indexOf("self") == 0 then return res(obj)
+			return obj[key]
+		end if
+	end while
+	return null
+end function
+nullish_coalescing_op = function(left, right)
+	if @left == null then return @right
+	return @left
+end function
+arr = [7, "hello", [0, "world"]]
+a = nullish_coalescing_op(get_property(arr, 0), 2)
+b = arr[1]
+c = nullish_coalescing_op(get_property(arr[2], 0), 11)
+d = arr[2][1]
+e = nullish_coalescing_op(get_property(arr[2], 2), 3)
+f = nullish_coalescing_op(get_property(arr[2], 3), 2)"
+`;
+
+exports[`Binding patterns Object destructuring with array destructuring 1`] = `
+"get_property = function(obj, key)
+	if typeof(@obj) == "function" then
+		if not funcRef.hasIndex(key) then return null
+		return @funcRef[key]
+	end if
+	if not obj then return null
+	if obj.hasIndex(key) then return obj[key]
+	isaobj = obj
+	while isaobj.hasIndex("__isa")
+		isaobj = isaobj["__isa"]
+		if isaobj.hasIndex(key) then
+			res = obj[key]
+			if typeof(@res) == "function" and str(@res)[8:][1:-1].indexOf("self") == 0 then return res(obj)
+			return obj[key]
+		end if
+	end while
+	return null
+end function
+nullish_coalescing_op = function(left, right)
+	if @left == null then return @right
+	return @left
+end function
+obj = { "a": 2, "b": [1, null, "hello"] }
+a = obj.a
+first = obj.b[0]
+second = nullish_coalescing_op(get_property(obj.b, 1), 3)
+third = obj.b[2]"
+`;

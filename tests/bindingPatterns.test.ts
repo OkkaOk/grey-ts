@@ -14,6 +14,18 @@ describe("Binding patterns", () => {
 		expect(transpileString("const arr = [1,2,3,4]; const [a,,b,...c] = arr;")).toMatchSnapshot();
 	});
 
+	test("Recursive array destructuring", () => {
+		const input =
+			"const arr = [7, 'hello', [0, 'world']] as const; const [a=2, b, [c=11, d, e=3, f=2]] = arr;";
+		expect(transpileString(input)).toMatchSnapshot();
+	});
+
+	test("Object destructuring with array destructuring", () => {
+		const input =
+			"const obj = { a: 2, b: [1, undefined, 'hello'] } as const; const { a, b: [first, second = 3, third] } = obj;";
+		expect(transpileString(input)).toMatchSnapshot();
+	});
+
 	test("Object destructuring variable declaration", () => {
 		expect(
 			transpileString(
