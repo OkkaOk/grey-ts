@@ -2,6 +2,7 @@ import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import { globalObjects } from "../shims";
 import { asRef, nodeIsFunctionReference, replaceIdentifier, transformString } from "../utils";
+import { handleFunctionParam } from "./functions";
 
 NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 	let name = node.text;
@@ -34,10 +35,6 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 		name = ctx.namedImports[ctx.currentFilePath]![name]!;
 	}
 
-	if (Object.hasOwn(ctx.bindingElements, name)) {
-		return ctx.bindingElements[name]!;
-	}
-
 	if (ts.isCallOrNewExpression(node.parent) && node !== node.parent.expression) {
 		// Is inside a call expression and is a function reference
 		if (nodeIsFunctionReference(node, ctx)) name = asRef(name);
@@ -46,25 +43,9 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 	return name;
 });
 
+// Nothing will probably get here as parameters are handled in functions.ts
 NodeHandler.register(ts.SyntaxKind.Parameter, (node: ts.ParameterDeclaration, ctx) => {
-	const name = NodeHandler.handle(node.name);
-
-	if (node.modifiers && ts.isConstructorDeclaration(node.parent)) {
-		const paramName = name;
-		const declaration = `\tself.${paramName} = ${paramName}`;
-		ctx.parameterProperties.push(declaration);
-	}
-
-	if (!node.initializer) return name;
-
-	const initializer = NodeHandler.handle(node.initializer);
-
-	const initializerType = ctx.checkerCaches.getType(node.initializer);
-	if (initializerType.flags === ts.TypeFlags.Object) {
-		throw `You can't initialize parameter '${name}' with an Array or an Object as that won't work in GreyScript and it would be null`;
-	}
-
-	return `${name} = ${initializer}`;
+	return handleFunctionParam(node, ctx, Date.now());
 });
 
 NodeHandler.register(ts.SyntaxKind.StringLiteral, (node: ts.StringLiteral, ctx) => {

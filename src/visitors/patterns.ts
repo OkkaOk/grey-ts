@@ -1,69 +1,98 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
+import type { TranspileContext } from "../transpiler";
+import { callUtilFunction } from "../utils";
 
-NodeHandler.register<ts.ArrayBindingPattern>(ts.SyntaxKind.ArrayBindingPattern, (node, ctx) => {
-	if (!ts.isParameter(node.parent))
-		throw `This kind of ArrayBindingPattern is not yet supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
+interface BindingPatternDeclarations {
+	internal: Record<string, string>;
+	external?: BindingPatternDeclarations;
+}
 
-	const index = Object.entries(ctx.bindingElements).length;
-	const paramName = `_arr${index || ""}`;
-
-	for (let i = 0; i < node.elements.length; i++) {
-		const element = node.elements[i]!;
-		if (ts.isOmittedExpression(element)) continue;
-
-		const name = NodeHandler.handle(element);
-		if (!name || name === "null") continue;
-
-		if (element.dotDotDotToken) {
-			ctx.bindingElements[name] = `${paramName}[${i}:]`;
-			continue;
-		}
-
-		ctx.bindingElements[name] = `${paramName}[${i}]`;
-	}
-
-	return paramName;
-});
-
-NodeHandler.register<ts.ObjectBindingPattern>(ts.SyntaxKind.ObjectBindingPattern, (node, ctx) => {
-	if (!ts.isParameter(node.parent))
-		throw `This kind of ObjectBindingPattern is not yet supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
-
-	const index = Object.entries(ctx.bindingElements).length;
-	const paramName = `_obj${index || ""}`;
+export function handleBindingPatternDestructuring(
+	node: ts.ArrayBindingPattern | ts.ObjectBindingPattern,
+	ctx: TranspileContext,
+	destructuringFrom: string,
+	previousDeclarations?: BindingPatternDeclarations,
+) {
+	const isArrayBinding = ts.isArrayBindingPattern(node);
+	const outDeclarations: BindingPatternDeclarations = {
+		internal: {},
+	};
 
 	for (let i = 0; i < node.elements.length; i++) {
 		const element = node.elements[i]!;
+
+		// Omitted ones can only be in ArrayBindingPatterns
 		if (ts.isOmittedExpression(element)) continue;
 
-		const name = NodeHandler.handle(element);
-		if (!name || name === "null") continue;
+		const name = ts.isIdentifier(element.name) ? NodeHandler.handle(element.name) : "";
+		let property = name;
 
 		if (element.propertyName) {
-			const propertyName = NodeHandler.handle(element.propertyName);
-			ctx.bindingElements[name] = `${paramName}.${propertyName}`;
+			property = NodeHandler.handle(element.propertyName);
+		}
+
+		if (!ts.isIdentifier(element.name)) {
+			const from = `${destructuringFrom}.${property}`;
+			handleBindingPatternDestructuring(element.name, ctx, from, outDeclarations);
+			outDeclarations.internal[property] = "";
 			continue;
 		}
 
-		// In TS like this
-		// function process({ age, address, ...rest }) { ... }
-		// We make it call the rest object like obj.name instead of obj.rest.name, which doesn't exist.
+		if (element.initializer) {
+			const nullishLeft = isArrayBinding
+				? `${destructuringFrom}[${i}]`
+				: callUtilFunction("get_property", ctx, destructuringFrom, `"${property}"`);
+
+			const nullishCoalescing = callUtilFunction(
+				"nullish_coalescing_op",
+				ctx,
+				nullishLeft,
+				NodeHandler.handle(element.initializer),
+			);
+
+			outDeclarations.internal[name] = nullishCoalescing;
+			continue;
+		}
+
 		if (element.dotDotDotToken) {
-			ctx.bindingElements[name] = `${paramName}`;
-			continue;
+			if (isArrayBinding) {
+				outDeclarations.internal[property] = `${destructuringFrom}[${i}:]`;
+			} else {
+				const keyArray = Object.keys(outDeclarations.internal).map((key) => `"${key}"`);
+				outDeclarations.internal[property] = callUtilFunction(
+					"object_rest",
+					ctx,
+					destructuringFrom,
+					`[${keyArray.join(", ")}]`,
+				);
+			}
+			break;
 		}
 
-		ctx.bindingElements[name] = `${paramName}.${name}`;
+		outDeclarations.internal[name] = isArrayBinding
+			? `${destructuringFrom}[${i}]`
+			: [destructuringFrom, property].filter((s) => !!s).join(".");
 	}
 
-	return paramName;
+	if (previousDeclarations) previousDeclarations.external = outDeclarations;
+	return outDeclarations;
+}
+
+NodeHandler.register<ts.ArrayBindingPattern>(ts.SyntaxKind.ArrayBindingPattern, (node) => {
+	// This is handled elsewhere: VariableDeclaration, ParameterDeclaration
+	// BindingElement is handled above in handleBindingPatternDestructuring
+	throw `This kind of ObjectBindingPattern is not supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
+});
+
+NodeHandler.register<ts.ObjectBindingPattern>(ts.SyntaxKind.ObjectBindingPattern, (node) => {
+	// This is handled elsewhere: VariableDeclaration, ParameterDeclaration
+	// BindingElement is handled above in handleBindingPatternDestructuring
+	throw `This kind of ObjectBindingPattern is not supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
 });
 
 NodeHandler.register<ts.BindingElement>(ts.SyntaxKind.BindingElement, (node) => {
-	// if (node.propertyName) throw "BindingElement renaming is not yet supported";
-	if (node.initializer) throw "Initializers in BindingElement are not yet supported";
-	if (!ts.isIdentifier(node.name)) throw "Nested binding patterns are not supported";
-
-	return NodeHandler.handle(node.name);
+	// Handled above in handleBindingPatternDestructuring
+	// So this should never be called
+	throw `This kind of binding element is not supported (parent: ${ts.SyntaxKind[node.parent.kind]})`;
 });

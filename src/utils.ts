@@ -177,8 +177,6 @@ export function replaceIdentifier(
 	if (symbol.name !== original) return original;
 
 	const targetName = ctx.checkerCaches.getTargetName(symbol);
-	// console.log(original, symbol.name, targetName);
-	// console.debug(original, symbolFullName, replaceValue);
 	if (!targetName) return original;
 
 	return targetName;

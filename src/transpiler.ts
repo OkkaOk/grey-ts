@@ -35,12 +35,6 @@ export type TranspileContext = {
 	forceSafeAccess?: boolean;
 	/** Should the identifier be forced to use outer. prefix */
 	forceOuterPrefix?: boolean;
-	/**
-	 * The record of identifiers to replace because they came from binding patterns
-	 *
-	 * The key is the identifier to replace, value is the replaceValue
-	 */
-	bindingElements: Record<string, string>;
 	/** Parameters declared in a class constructor (e.g. `constructor(public myValue: number)`) */
 	parameterProperties: string[];
 	checkerCaches: ReturnType<typeof createCheckerCaches>;
@@ -71,7 +65,6 @@ function createContext(
 		visitedFiles: new Set(),
 		output: [],
 		extraOutput: new Map(),
-		bindingElements: {},
 		parameterProperties: [],
 		checkerCaches: createCheckerCaches(checker),
 		stateCounter: 0,

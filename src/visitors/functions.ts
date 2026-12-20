@@ -2,6 +2,7 @@ import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import type { TranspileContext } from "../transpiler";
 import { createAnonFunction } from "../utils";
+import { handleBindingPatternDestructuring } from "./patterns";
 
 interface PartialFunctionNode {
 	parent: ts.Node;
@@ -9,14 +10,57 @@ interface PartialFunctionNode {
 	parameters: ts.NodeArray<ts.ParameterDeclaration>;
 }
 
+export function handleFunctionParam(
+	node: ts.ParameterDeclaration,
+	ctx: TranspileContext,
+	index: number,
+	varOutput?: string[],
+) {
+	varOutput ??= [];
+	let name = `_param${index}`;
+
+	if (ts.isArrayBindingPattern(node.name) || ts.isObjectBindingPattern(node.name)) {
+		let declarations = handleBindingPatternDestructuring(node.name, ctx, name);
+
+		do {
+			for (const key in declarations.internal) {
+				const value = declarations.internal[key];
+				if (!value) continue;
+
+				varOutput.push(`${key} = ${value}`);
+			}
+
+			declarations = declarations.external ?? { internal: {} };
+		} while (Object.entries(declarations.internal).length);
+	} else {
+		name = NodeHandler.handle(node.name);
+	}
+
+	if (node.modifiers && ts.isConstructorDeclaration(node.parent)) {
+		const paramName = name;
+		const declaration = `\tself.${paramName} = ${paramName}`;
+		ctx.parameterProperties.push(declaration);
+	}
+
+	if (!node.initializer) return name;
+
+	const initializer = NodeHandler.handle(node.initializer);
+
+	const initializerType = ctx.checkerCaches.getType(node.initializer);
+	if (initializerType.flags === ts.TypeFlags.Object) {
+		throw `You can't initialize parameter '${node.name.getText()}' with an Array or an Object as that won't work in GreyScript and it would be null`;
+	}
+
+	return `${name} = ${initializer}`;
+}
+
 export function handleFunctionBodyAndParams(
 	node: PartialFunctionNode,
 	ctx: TranspileContext,
 ): { params: string[]; body: string; functionOutput: string } {
-	const oldBindingElements = Object.keys(ctx.bindingElements);
-	const params = node.parameters.map((param) => NodeHandler.handle(param));
-	const newBindingElements = Object.keys(ctx.bindingElements).filter(
-		(b) => !oldBindingElements.includes(b),
+	const varsFromBindingElements: string[] = [];
+	const params = node.parameters.map((param, index) =>
+		handleFunctionParam(param, ctx, index, varsFromBindingElements),
 	);
 
 	const body = !node.body
@@ -25,13 +69,11 @@ export function handleFunctionBodyAndParams(
 			? NodeHandler.handle(node.body)
 			: `\treturn ${NodeHandler.handle(node.body)}`;
 
-	// Remove the binding elements that we gained for this function
-	for (const bindingElement of newBindingElements) {
-		delete ctx.bindingElements[bindingElement];
-	}
+	const vars = varsFromBindingElements.map((v) => `\t${v}`).join("\n");
 
 	const functionOutput = [
 		`function${params.length ? `(${params.join(", ")})` : ""}`,
+		...(vars ? [vars] : []),
 		...(body ? [body] : []),
 		`end function`,
 	].join("\n");

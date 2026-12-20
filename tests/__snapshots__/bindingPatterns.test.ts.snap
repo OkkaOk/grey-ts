@@ -1,5 +1,21 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`Binding patterns Array destructuring in parameters 1`] = `
+"test = function(_param0)
+	a = _param0[0]
+	b = _param0[1]
+	return a + b
+end function"
+`;
+
+exports[`Binding patterns Array destructuring with omitted element 1`] = `
+"test = function(_param0)
+	a = _param0[0]
+	c = _param0[2]
+	return a + c
+end function"
+`;
+
 exports[`Binding patterns Array destructuring variable declaration 1`] = `
 "arr = [1, 2, 3, 4]
 a = arr[0]
@@ -14,13 +30,44 @@ b = myObj.b
 newName = myObj.c"
 `;
 
+exports[`Binding patterns Object destructuring variable declaration with inner object 1`] = `
+"get_property = function(obj, key)
+	if typeof(@obj) == "function" then
+		if not funcRef.hasIndex(key) then return null
+		return @funcRef[key]
+	end if
+	if not obj then return null
+	if obj.hasIndex(key) then return obj[key]
+	isaobj = obj
+	while isaobj.hasIndex("__isa")
+		isaobj = isaobj["__isa"]
+		if isaobj.hasIndex(key) then
+			res = obj[key]
+			if typeof(@res) == "function" and str(@res)[8:][1:-1].indexOf("self") == 0 then return res(obj)
+			return obj[key]
+		end if
+	end while
+	return null
+end function
+nullish_coalescing_op = function(left, right)
+	if @left == null then return @right
+	return @left
+end function
+myObj = { "a": 1, "b": { "inner": 5 } }
+a = myObj.a
+renamedInner = nullish_coalescing_op(get_property(myObj.b, "inner"), 10)"
+`;
+
 exports[`Binding patterns ArrayBindingPattern as parameter 1`] = `
 "console = { "clear": @clear_screen }
 console.log = function(data)
 	print(data.join(", "))
 end function
-process = function(_arr)
-	console.log([_arr[0], _arr[1], _arr[2:]])
+process = function(_param0)
+	first = _param0[0]
+	second = _param0[1]
+	rest = _param0[2:]
+	console.log([first, second, rest])
 end function"
 `;
 
@@ -29,7 +76,39 @@ exports[`Binding patterns ObjectBindingPattern as parameter 1`] = `
 console.log = function(data)
 	print(data.join(", "))
 end function
-process = function(_obj)
-	console.log([_obj.age, _obj.address, _obj.name])
+process = function(_param0)
+	realAge = _param0.age
+	address = _param0.address
+	name = _param0.name
+	console.log([realAge, address, name])
+end function"
+`;
+
+exports[`Binding patterns ObjectBindingPattern as parameter with inner object 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+process = function(_param0)
+	realAge = _param0.age
+	name = _param0.name
+	cash = _param0.money.cash
+	bank = _param0.money.bank
+	console.log([realAge, name, cash, bank])
+end function"
+`;
+
+exports[`Binding patterns ObjectBindingPattern and ArrayBindingPattern as parameter 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+process = function(_param0, _param1)
+	age = _param0.age
+	name = _param0.name
+	age2 = _param1[0]
+	name2 = _param1[1]
+	console.log([age, name])
+	console.log([age2, name2])
 end function"
 `;

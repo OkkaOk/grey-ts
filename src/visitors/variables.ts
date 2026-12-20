@@ -1,7 +1,8 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import type { TranspileContext } from "../transpiler";
-import { asRef, callUtilFunction, nodeIsFunctionReference } from "../utils";
+import { asRef, nodeIsFunctionReference } from "../utils";
+import { handleBindingPatternDestructuring } from "./patterns";
 
 function handleVariableDeclaration(
 	node: ts.VariableDeclaration | ts.PropertyDeclaration,
@@ -12,59 +13,21 @@ function handleVariableDeclaration(
 		right = asRef(right);
 	}
 
-	if (ts.isArrayBindingPattern(node.name)) {
-		const pattern = node.name;
+	if (ts.isArrayBindingPattern(node.name) || ts.isObjectBindingPattern(node.name)) {
+		let declarations = handleBindingPatternDestructuring(node.name, ctx, right);
+		const finalDeclarations: string[] = [];
+		do {
+			for (const key in declarations.internal) {
+				const value = declarations.internal[key];
+				if (!value) continue;
 
-		const outDeclarations: string[] = [];
-		for (let i = 0; i < pattern.elements.length; i++) {
-			const element = pattern.elements[i]!;
-			if (ts.isOmittedExpression(element)) continue;
-
-			const name = NodeHandler.handle(element);
-			if (!name || name === "null") continue;
-
-			if (element.dotDotDotToken) {
-				outDeclarations.push(`${name} = ${right}[${i}:]`);
-				continue;
+				finalDeclarations.push(`${key} = ${value}`);
 			}
 
-			outDeclarations.push(`${name} = ${right}[${i}]`);
-		}
+			declarations = declarations.external ?? { internal: {} };
+		} while (Object.entries(declarations.internal).length);
 
-		return outDeclarations.join("\n");
-	} else if (ts.isObjectBindingPattern(node.name)) {
-		const pattern = node.name;
-
-		const outDeclarations: Record<string, string> = {};
-		for (let i = 0; i < pattern.elements.length; i++) {
-			const element = pattern.elements[i]!;
-
-			const name = NodeHandler.handle(element);
-			if (!name || name === "null") continue;
-
-			if (element.propertyName) {
-				const propertyName = NodeHandler.handle(element.propertyName);
-				outDeclarations[name] = `${right}.${propertyName}`;
-				continue;
-			}
-
-			if (element.dotDotDotToken) {
-				const keyArray = Object.keys(outDeclarations).map((key) => `"${key}"`);
-				outDeclarations[name] = callUtilFunction(
-					"object_rest",
-					ctx,
-					right,
-					`[${keyArray.join(", ")}]`,
-				);
-				break;
-			}
-
-			outDeclarations[name] = `${right}.${name}`;
-		}
-
-		return Object.entries(outDeclarations)
-			.map(([name, value]) => `${name} = ${value}`)
-			.join("\n");
+		return finalDeclarations.join("\n");
 	}
 
 	const left = NodeHandler.handle(node.name);
