@@ -9,6 +9,7 @@ function importFile(filePath: string, ctx: TranspileContext): string {
 
 	const source = ctx.program.getSourceFile(srcPath);
 	if (!source) {
+		process.exitCode = 1;
 		console.error(`Failed to find source ${srcPath}`);
 		return "";
 	}

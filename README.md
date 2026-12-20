@@ -93,6 +93,7 @@ etc...
 - Switch statements (compiled into if/else chains; fall-through isn't supported)
 - Named and namespace imports between your files (inlined into the output)
 - Type-only constructs are erased: interfaces, type aliases, `declare`, annotations
+- And more...
 
 ## Limitations
 

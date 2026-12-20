@@ -24,6 +24,7 @@ export class NodeHandler {
 
 		const handler = this.handlers.get(node.kind);
 		if (!handler) {
+			process.exitCode = 1;
 			console.error(
 				`Unsupported syntax ${ts.SyntaxKind[node.kind]} (kind ${node.kind}) was not transpiled: ${node.getText()}`,
 			);
@@ -44,6 +45,7 @@ export class NodeHandler {
 
 			return [...extra.before, result, ...extra.after].join("\n");
 		} catch (error) {
+			process.exitCode = 1;
 			console.error(error);
 
 			this.printLineAndCol(node);
