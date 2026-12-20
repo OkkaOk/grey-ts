@@ -16,6 +16,16 @@ NodeHandler.register(ts.SyntaxKind.Identifier, (node: ts.Identifier, ctx) => {
 			ctx.utilitiesToInsert.set(symbolFullName, globalObjects[symbolFullName]);
 		}
 
+		const propSymbol = leftType.getProperty(name);
+		const hasStatic = propSymbol?.declarations?.some(
+			(d) =>
+				ts.canHaveModifiers(d) && d.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword),
+		);
+
+		if (hasStatic) {
+			name = `static_${name}`;
+		}
+
 		name = replaceIdentifier(name, leftType, ctx, name);
 	} else {
 		const type = ctx.checkerCaches.getType(node);

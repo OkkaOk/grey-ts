@@ -5,6 +5,9 @@ import parseCode from "./parser";
 import { utilFunctions } from "./shims";
 import type { TranspileContext } from "./transpiler";
 
+/** GreyHack files can hold ~160k chars; stay under that with headroom. */
+const MAX_FILE_CHARS = 155_000;
+
 const knownOperators = new Set([
 	"=",
 	"+",
@@ -313,4 +316,21 @@ export function createAnonFunction(
 	if (insertToUtils) ctx.utilitiesToInsert.set(nextName, result);
 
 	return { name: nextName, str: result };
+}
+
+/** Splits statements into GreyHack-sized chunks (≤ MAX_FILE_CHARS each). */
+export function splitIntoFiles(statements: string[], maxChars = MAX_FILE_CHARS): string[] {
+	const files: string[] = [];
+	let content = "";
+	for (const statement of statements) {
+		if (content.length + statement.length > maxChars && content.length) {
+			files.push(content);
+			content = `${statement}\n`;
+			continue;
+		}
+		content += `${statement}\n`;
+	}
+
+	if (content.length) files.push(content);
+	return files;
 }

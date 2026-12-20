@@ -4,10 +4,7 @@ import * as fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { transpileProgram } from "./transpiler";
-import { findProjectRoot } from "./utils";
-
-/** GreyHack files can hold ~160k chars; stay under that with headroom. */
-const MAX_FILE_CHARS = 155_000;
+import { findProjectRoot, splitIntoFiles } from "./utils";
 
 const USAGE = `Usage:
   greyts transpile <entry.ts> [options]
@@ -87,22 +84,6 @@ try {
 	if (error instanceof Error && "code" in error)
 		usageError(`Failed to parse arguments: ${error.message}`);
 	throw error;
-}
-
-/** Splits statements into GreyHack-sized chunks (≤ MAX_FILE_CHARS each). */
-export function splitIntoFiles(statements: string[], maxChars = MAX_FILE_CHARS): string[] {
-	const files: string[] = [];
-	let content = "";
-	for (const statement of statements) {
-		if (content.length + statement.length > maxChars && content.length) {
-			files.push(content);
-			content = `${statement}\n`;
-			continue;
-		}
-		content += `${statement}\n`;
-	}
-	if (content.length) files.push(content);
-	return files;
 }
 
 export { transpileProgram };

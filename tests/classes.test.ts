@@ -11,6 +11,24 @@ describe("Classes", () => {
 		expect(transpileString("class Empty {}; const empty = new Empty()")).toMatchSnapshot();
 	});
 
+	test("Class expression with static methods", () => {
+		const input = `
+		const Abba = class {
+			static hello() {
+				console.log("Static Hello!")
+			}
+
+			hello() {
+				Abba.hello()
+				console.log("My hello!");
+			}
+		}
+		const abba = new Abba();
+		abba.hello();
+		Abba.hello();`;
+		expect(transpileString(input)).toMatchSnapshot();
+	});
+
 	test("Class with constructor", () => {
 		expect(
 			transpileString("class Point { constructor(x, y) { this.x = x; this.y = y } }"),

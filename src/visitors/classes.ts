@@ -2,15 +2,26 @@ import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import { handleFunctionBodyAndParams } from "./functions";
 
-NodeHandler.register(ts.SyntaxKind.ClassDeclaration, (node: ts.ClassDeclaration) => {
+function handleClassDeclaration(node: ts.ClassDeclaration | ts.ClassExpression) {
 	if (node.modifiers?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)) return "";
 
-	const name = node.name ? node.name.text : "anon";
+	let name = node.name ? node.name.text : "anon";
+	if (ts.isClassExpression(node)) {
+		if (!ts.isVariableDeclaration(node.parent))
+			throw "Class expression is only supported as a variable declaration";
+
+		if (node.name) throw `You can't have named class expressions yet (class '${node.name.text}')`;
+		name = NodeHandler.handle(node.parent.name);
+	}
 
 	const extensions = node.heritageClauses?.filter((h) => h.token === ts.SyntaxKind.ExtendsKeyword);
 	let output = `${name} = {}`;
 	if (extensions?.length && extensions[0]!.types.length)
 		output = `${name} = new ${NodeHandler.handle(extensions[0]!.types[0]!.expression)}`;
+
+	if (ts.isClassExpression(node)) {
+		output = output.slice(output.indexOf("=") + 2);
+	}
 
 	const declaredNames = new Set<string>();
 
@@ -20,22 +31,35 @@ NodeHandler.register(ts.SyntaxKind.ClassDeclaration, (node: ts.ClassDeclaration)
 
 		if (ts.isSemicolonClassElement(member)) continue;
 
+		const isStatic =
+			ts.canHaveModifiers(member) &&
+			member.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword);
 		if (member.name) {
-			const memberName = NodeHandler.handle(member.name);
+			let memberName = NodeHandler.handle(member.name);
+			if (isStatic) memberName = `static_${memberName}`;
+
 			if (declaredNames.has(memberName) && !ts.isAccessor(member))
-				throw `The transpiled version of class '${name}' has a duplicate member '${memberName}'.\nModifiers such as 'static' are only for TypeScript for now and are not differentiated in the transpiled version from normal declarations for now`;
+				throw `The transpiled version of class '${name}' has a duplicate member '${memberName}'.`;
 			declaredNames.add(memberName);
 		}
 
 		if (ts.isConstructorDeclaration(member)) hasConstructor = true;
 
-		output += `\n${name}.${NodeHandler.handle(member)}`;
+		output += `\n${name}.${isStatic ? "static_" : ""}${NodeHandler.handle(member)}`;
 	}
 
 	if (!hasConstructor && !node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AbstractKeyword))
 		output += `\n${name}.constructor = function\n\treturn self\nend function`;
 
 	return output;
+}
+
+NodeHandler.register(ts.SyntaxKind.ClassDeclaration, (node: ts.ClassDeclaration) => {
+	return handleClassDeclaration(node);
+});
+
+NodeHandler.register(ts.SyntaxKind.ClassExpression, (node: ts.ClassExpression) => {
+	return handleClassDeclaration(node);
 });
 
 NodeHandler.register(ts.SyntaxKind.Constructor, (node: ts.ConstructorDeclaration, ctx) => {
