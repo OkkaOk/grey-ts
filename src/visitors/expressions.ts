@@ -6,6 +6,7 @@ import {
 	asRef,
 	assignmentOperators,
 	callUtilFunction,
+	createAnonFunction,
 	getOperatorToken,
 	nodeIsFunctionReference,
 	transformString,
@@ -451,17 +452,32 @@ NodeHandler.register(
 );
 
 NodeHandler.register(ts.SyntaxKind.ConditionalExpression, (node: ts.ConditionalExpression, ctx) => {
+	const whenTrue = NodeHandler.handle(node.whenTrue);
+	const whenFalse = NodeHandler.handle(node.whenFalse);
+	const condition = NodeHandler.handle(node.condition);
+
 	if (ts.isCallExpression(node.whenTrue) || ts.isCallExpression(node.whenFalse)) {
-		throw "Call expressions are not supported inside conditional expressions yet"; // TODO: think of a solution for this
+		const mainNode = ts.findAncestor(
+			node.parent,
+			(n) => n.parent && (ts.isBlock(n.parent) || ts.isSourceFile(n.parent)),
+		);
+
+		// Shouldn't really happen
+		if (!mainNode)
+			throw "Call expressions are not supported for this kind of conditional expression";
+
+		const body = [`\tif ${condition} then return ${whenTrue}`, `\treturn ${whenFalse}`].join("\n");
+
+		const anon = createAnonFunction(body, [], ctx, false);
+		NodeHandler.addExtraOutput(mainNode, anon.str, null);
+
+		return `${anon.name}`;
 	}
 
 	if (ts.isBinaryExpression(node.whenTrue) || ts.isBinaryExpression(node.whenFalse)) {
 		throw "Binary expressions are not supported inside conditional expressions yet";
 	}
 
-	const condition = NodeHandler.handle(node.condition);
-	const whenTrue = NodeHandler.handle(node.whenTrue);
-	const whenFalse = NodeHandler.handle(node.whenFalse);
 	return callUtilFunction("conditional_expr", ctx, condition, whenTrue, whenFalse);
 });
 

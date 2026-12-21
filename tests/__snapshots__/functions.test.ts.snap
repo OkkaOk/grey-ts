@@ -24,3 +24,11 @@ fn = function
 end function
 s = (@fn).toString"
 `;
+
+exports[`Functions One line conditional with function calls 1`] = `
+"func_0 = function(param0, param1, param2)
+	if time < 5 then return cd("/yes")
+	return cd("/no")
+end function
+func_0"
+`;

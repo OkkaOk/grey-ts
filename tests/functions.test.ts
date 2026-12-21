@@ -80,13 +80,15 @@ describe("Functions", () => {
 		);
 	});
 
-	// Cases injecting anonymous-function definitions or shims: snapshots.
-
 	test("Arrow function passed to array method", () => {
 		expect(transpileString("const doubled = [1,2,3].map((x) => x * 2)")).toMatchSnapshot();
 	});
 
 	test("Function.toString", () => {
 		expect(transpileString("const fn = function() {}; const s = fn.toString()")).toMatchSnapshot();
+	});
+
+	test("One line conditional with function calls", () => {
+		expect(transpileString('time() < 5 ? cd("/yes") : cd("/no")')).toMatchSnapshot();
 	});
 });
