@@ -26,6 +26,14 @@ describe("Binding patterns", () => {
 		expect(transpileString(input)).toMatchSnapshot();
 	});
 
+	test("Object destructuring with function references", () => {
+		expect(
+			transpileString(`
+				const obj = { key1: { inner: { deep: console.log } }, key2: console.clear };
+				const { key1: { inner: { deep } }, key2 } = obj;`),
+		).toMatchSnapshot();
+	});
+
 	test("Object destructuring variable declaration", () => {
 		expect(
 			transpileString(

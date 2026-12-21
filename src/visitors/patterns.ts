@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { NodeHandler } from "../nodeHandler";
 import type { TranspileContext } from "../transpiler";
-import { callUtilFunction } from "../utils";
+import { asRef, callUtilFunction, nodeIsFunctionReference, unRef } from "../utils";
 
 interface BindingPatternDeclarations {
 	internal: Record<string, string>;
@@ -39,6 +39,11 @@ export function handleBindingPatternDestructuring(
 			handleBindingPatternDestructuring(element.name, ctx, from, outDeclarations);
 			outDeclarations.internal[property] = "";
 			continue;
+		}
+
+		if (nodeIsFunctionReference(element.name, ctx)) {
+			property = unRef(property);
+			destructuringFrom = asRef(destructuringFrom);
 		}
 
 		if (element.initializer) {
