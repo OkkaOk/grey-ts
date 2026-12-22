@@ -35,8 +35,6 @@ export type TranspileContext = {
 	forceSafeAccess?: boolean;
 	/** Should the identifier be forced to use outer. prefix */
 	forceOuterPrefix?: boolean;
-	/** Parameters declared in a class constructor (e.g. `constructor(public myValue: number)`) */
-	parameterProperties: string[];
 	checkerCaches: ReturnType<typeof createCheckerCaches>;
 	/** Makes the generated variable names differ by incrementing this */
 	variableCounter: number;
@@ -65,7 +63,6 @@ function createContext(
 		visitedFiles: new Set(),
 		output: [],
 		extraOutput: new Map(),
-		parameterProperties: [],
 		checkerCaches: createCheckerCaches(checker),
 		variableCounter: 0,
 		nodeTimings: new Map(),

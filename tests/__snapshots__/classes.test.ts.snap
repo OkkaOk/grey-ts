@@ -54,7 +54,6 @@ exports[`Classes Class with parameter properties 1`] = `
 Point.constructor = function(x, y)
 	self.x = x
 	self.y = y
-
 	return self
 end function"
 `;

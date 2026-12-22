@@ -37,9 +37,8 @@ export function handleFunctionParam(
 	}
 
 	if (node.modifiers && ts.isConstructorDeclaration(node.parent)) {
-		const paramName = name;
-		const declaration = `\tself.${paramName} = ${paramName}`;
-		ctx.parameterProperties.push(declaration);
+		const declaration = `self.${name} = ${name}`;
+		varOutput.push(declaration);
 	}
 
 	if (!node.initializer) return name;
@@ -47,8 +46,11 @@ export function handleFunctionParam(
 	const initializer = NodeHandler.handle(node.initializer);
 
 	const initializerType = ctx.checkerCaches.getType(node.initializer);
-	if (initializerType.flags === ts.TypeFlags.Object) {
-		throw `You can't initialize parameter '${node.name.getText()}' with an Array or an Object as that won't work in GreyScript and it would be null`;
+	if (initializerType.flags & (ts.TypeFlags.Object | ts.TypeFlags.Any)) {
+		// Should really check if it's undefined, but there is no undefined in greyscript.
+		// TODO: Some kind of system to check if the parameter was given a value
+		varOutput.push(`if ${name} == null then ${name} = ${initializer}`);
+		return name;
 	}
 
 	return `${name} = ${initializer}`;
@@ -58,22 +60,22 @@ export function handleFunctionBodyAndParams(
 	node: PartialFunctionNode,
 	ctx: TranspileContext,
 ): { params: string[]; body: string; functionOutput: string } {
-	const varsFromBindingElements: string[] = [];
+	const varDeclarations: string[] = [];
 	const params = node.parameters.map((param, index) =>
-		handleFunctionParam(param, ctx, index, varsFromBindingElements),
+		handleFunctionParam(param, ctx, index, varDeclarations),
 	);
 
-	const body = !node.body
+	let body = !node.body
 		? ""
 		: ts.isBlock(node.body)
 			? NodeHandler.handle(node.body)
 			: `\treturn ${NodeHandler.handle(node.body)}`;
 
-	const vars = varsFromBindingElements.map((v) => `\t${v}`).join("\n");
+	const vars = varDeclarations.map((v) => `\t${v}`).join("\n");
+	if (vars) body = [vars, body].filter((e) => !!e).join("\n");
 
 	const functionOutput = [
 		`function${params.length ? `(${params.join(", ")})` : ""}`,
-		...(vars ? [vars] : []),
 		...(body ? [body] : []),
 		`end function`,
 	].join("\n");

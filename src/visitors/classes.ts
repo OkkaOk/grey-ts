@@ -67,20 +67,6 @@ NodeHandler.register(ts.SyntaxKind.Constructor, (node: ts.ConstructorDeclaration
 
 	const func = handleFunctionBodyAndParams(node, ctx);
 
-	if (ctx.parameterProperties.length) {
-		const propertiesStr = ctx.parameterProperties.join("\n");
-		ctx.parameterProperties.length = 0;
-
-		const lines = func.body.split("\n");
-		const superIndex = lines.findIndex((line) => line.includes("super.constructor"));
-
-		if (superIndex !== -1) {
-			func.body = `${lines.slice(0, superIndex + 1).join("\n")}\n${propertiesStr}\n${lines.slice(superIndex + 1).join("\n")}`;
-		} else {
-			func.body = `${propertiesStr}\n${func.body}`;
-		}
-	}
-
 	let hasReturn = false;
 
 	node.body.forEachChild((c) => {
