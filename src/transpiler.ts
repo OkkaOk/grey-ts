@@ -38,8 +38,8 @@ export type TranspileContext = {
 	/** Parameters declared in a class constructor (e.g. `constructor(public myValue: number)`) */
 	parameterProperties: string[];
 	checkerCaches: ReturnType<typeof createCheckerCaches>;
-	/** For for loops. Makes the generated variable names differ by incrementing this */
-	stateCounter: number;
+	/** Makes the generated variable names differ by incrementing this */
+	variableCounter: number;
 
 	nodeTimings: Map<string, number>;
 	nodeTimerTimeStamps: Map<string, number[]>;
@@ -67,7 +67,7 @@ function createContext(
 		extraOutput: new Map(),
 		parameterProperties: [],
 		checkerCaches: createCheckerCaches(checker),
-		stateCounter: 0,
+		variableCounter: 0,
 		nodeTimings: new Map(),
 		nodeTimerTimeStamps: new Map(),
 		utilitiesToInsert: new Map(),

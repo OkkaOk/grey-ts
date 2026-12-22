@@ -73,4 +73,14 @@ describe("Objects", () => {
 	test("Object.assign injects the assign_objects helper", () => {
 		expect(transpileString("const result = Object.assign(target, source)")).toMatchSnapshot();
 	});
+
+	test("Nameless object that has function definitions", () => {
+		const input = `
+		function test(a: any) { }
+		test({
+			func() { return 3 },
+			inner: { out() { return 1 }}
+		})`;
+		expect(transpileString(input)).toMatchSnapshot();
+	});
 });

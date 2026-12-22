@@ -120,8 +120,7 @@ export function asRef(value: string): string {
 }
 
 export function unRef(value: string): string {
-	while (value[0] === "@") value = value.slice(1);
-	return value;
+	return value.replace(/^@+/, "");
 }
 
 export function getSourceFiles(absPath: string, ctx: TranspileContext): ts.SourceFile[] {

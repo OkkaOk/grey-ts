@@ -134,7 +134,7 @@ NodeHandler.register(ts.SyntaxKind.ForStatement, (node: ts.ForStatement, ctx) =>
 		].join("\n");
 	}
 
-	const incrementedStateVarName = `state_${ctx.stateCounter++}`;
+	const incrementedStateVarName = `state_${ctx.variableCounter++}`;
 
 	const output = [
 		`${incrementedStateVarName} = 1`,
@@ -432,7 +432,7 @@ NodeHandler.register<ts.SwitchStatement>(
 			pendingConditions = [];
 		}
 
-		const index = ctx.stateCounter++;
+		const index = ctx.variableCounter++;
 		const fnName = `switch_fn_${index}`;
 		const valueParam = `switch_value_${index}`;
 

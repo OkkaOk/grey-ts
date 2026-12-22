@@ -74,7 +74,7 @@ exports[`Objects Object with spread 1`] = `
 		else if source isa map then
 			for item in source
 				key = str(item.key).to_int
-				if key isa number then target[key] = item.value
+				if key isa number then target[key] = @item.value
 			end for
 		end if
 		return target
@@ -88,7 +88,7 @@ exports[`Objects Object with spread 1`] = `
 			end for
 		else if source isa map then
 			for item in source
-				target[item.key] = item.value
+				target[item.key] = @item.value
 			end for
 		else
 			target[str(outer.counter)] = source
@@ -108,7 +108,7 @@ exports[`Objects Object with spread 1`] = `
 	return target
 end function
 base = { "a": 1 }
-obj = assign_objects(base, [{ "b": 2 }])"
+obj = assign_objects({}, [base, { "b": 2 }])"
 `;
 
 exports[`Objects Object with spread of array literal 1`] = `
@@ -122,7 +122,7 @@ exports[`Objects Object with spread of array literal 1`] = `
 		else if source isa map then
 			for item in source
 				key = str(item.key).to_int
-				if key isa number then target[key] = item.value
+				if key isa number then target[key] = @item.value
 			end for
 		end if
 		return target
@@ -136,7 +136,7 @@ exports[`Objects Object with spread of array literal 1`] = `
 			end for
 		else if source isa map then
 			for item in source
-				target[item.key] = item.value
+				target[item.key] = @item.value
 			end for
 		else
 			target[str(outer.counter)] = source
@@ -155,7 +155,7 @@ exports[`Objects Object with spread of array literal 1`] = `
 	if source3 then assign_object(target, source3)
 	return target
 end function
-obj = assign_objects(assign_objects({}, [1, 2]), [{ "b": 3, "c": 4 }, [3, 4]])"
+obj = assign_objects({}, [[1, 2], { "b": 3, "c": 4 }, [3, 4]])"
 `;
 
 exports[`Objects Object.assign injects the assign_objects helper 1`] = `
@@ -174,7 +174,7 @@ assign_objects = function(target, source1, source2, source3)
 		else if source isa map then
 			for item in source
 				key = str(item.key).to_int
-				if key isa number then target[key] = item.value
+				if key isa number then target[key] = @item.value
 			end for
 		end if
 		return target
@@ -188,7 +188,7 @@ assign_objects = function(target, source1, source2, source3)
 			end for
 		else if source isa map then
 			for item in source
-				target[item.key] = item.value
+				target[item.key] = @item.value
 			end for
 		else
 			target[str(outer.counter)] = source
@@ -208,4 +208,18 @@ assign_objects = function(target, source1, source2, source3)
 	return target
 end function
 result = assign_objects(target, source)"
+`;
+
+exports[`Objects Nameless object that has function definitions 1`] = `
+"test = function(a)
+end function
+_obj0 = {}
+_obj0.out = function
+	return 1
+end function
+_obj1 = {}
+_obj1.func = function
+	return 3
+end function
+test(_obj1 + { "inner": _obj0 })"
 `;

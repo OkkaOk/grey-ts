@@ -8,6 +8,27 @@ end function
 empty = (new Empty).constructor"
 `;
 
+exports[`Classes Class expression with static methods 1`] = `
+"console = { "clear": @clear_screen }
+console.log = function(data)
+	print(data.join(", "))
+end function
+Abba = {}
+Abba.static_hello = function
+	console.log(["Static Hello!"])
+end function
+Abba.hello = function
+	Abba.static_hello
+	console.log(["My hello!"])
+end function
+Abba.constructor = function
+	return self
+end function
+abba = (new Abba).constructor
+abba.hello
+Abba.static_hello"
+`;
+
 exports[`Classes Class with constructor 1`] = `
 "Point = {}
 Point.constructor = function(x, y)
@@ -127,25 +148,4 @@ end function
 B.constructor = function
 	return self
 end function"
-`;
-
-exports[`Classes Class expression with static methods 1`] = `
-"console = { "clear": @clear_screen }
-console.log = function(data)
-	print(data.join(", "))
-end function
-Abba = {}
-Abba.static_hello = function
-	console.log(["Static Hello!"])
-end function
-Abba.hello = function
-	Abba.static_hello
-	console.log(["My hello!"])
-end function
-Abba.constructor = function
-	return self
-end function
-abba = (new Abba).constructor
-abba.hello
-Abba.static_hello"
 `;
