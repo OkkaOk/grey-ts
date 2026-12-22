@@ -123,7 +123,11 @@ NodeHandler.register(ts.SyntaxKind.FunctionDeclaration, (node: ts.FunctionDeclar
 NodeHandler.register(ts.SyntaxKind.ArrowFunction, (node: ts.ArrowFunction, ctx) => {
 	const func = handleFunctionBodyAndParams(node, ctx);
 
-	if (ts.isCallOrNewExpression(node.parent) || ts.isParenthesizedExpression(node.parent)) {
+	if (
+		ts.isCallOrNewExpression(node.parent) ||
+		ts.isParenthesizedExpression(node.parent) ||
+		ts.isArrayLiteralExpression(node.parent)
+	) {
 		const mainNode = ts.findAncestor(
 			node.parent,
 			(n) => n.parent && (ts.isBlock(n.parent) || ts.isSourceFile(n.parent)),

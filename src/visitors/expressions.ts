@@ -11,6 +11,7 @@ import {
 	nodeIsFunctionReference,
 	transformString,
 } from "../utils";
+import { handleFunctionBodyAndParams } from "./functions";
 
 /** Check if the last parameter is a rest parameter */
 function hasRestParam(params: readonly ts.Symbol[]): boolean {
@@ -380,6 +381,25 @@ export function handleArrayLiteralExpression(
 	out ??= [];
 
 	for (const item of node.elements) {
+		if (ts.isFunctionExpression(item)) {
+			const func = handleFunctionBodyAndParams(item, ctx);
+
+			const mainNode = ts.findAncestor(
+				node.parent,
+				(n) => n.parent && (ts.isBlock(n.parent) || ts.isSourceFile(n.parent)),
+			);
+
+			if (!mainNode) {
+				itemStrings.push(`@${createAnonFunction(func.body, func.params, ctx).name}`);
+				continue;
+			}
+
+			const anon = createAnonFunction(func.body, func.params, ctx, false);
+			NodeHandler.addExtraOutput(mainNode, anon.str, null);
+
+			itemStrings.push(`@${anon.name}`);
+			continue;
+		}
 		if (!ts.isSpreadElement(item)) {
 			itemStrings.push(NodeHandler.handle(item));
 			continue;
