@@ -513,6 +513,10 @@ NodeHandler.register(ts.SyntaxKind.AsExpression, (node: ts.AsExpression) => {
 	return NodeHandler.handle(node.expression);
 });
 
+NodeHandler.register(ts.SyntaxKind.AwaitExpression, (node: ts.AwaitExpression) => {
+	return NodeHandler.handle(node.expression);
+});
+
 NodeHandler.register(ts.SyntaxKind.DeleteExpression, (node: ts.DeleteExpression) => {
 	if (ts.isPropertyAccessExpression(node.expression)) {
 		const pnode = node.expression;
